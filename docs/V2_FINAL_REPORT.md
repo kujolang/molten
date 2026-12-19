@@ -1,6 +1,6 @@
 # MOLTEN V2 | Local production report
 
-[Master](../artifacts/v2/videos/molten-lava.mp4) · [Phone](../artifacts/v2/videos/molten-lava-phone.mp4) · [Hero](../artifacts/v2/stills/molten-lava-hero.png) · [Before and after](../artifacts/v2/stills/molten-v1-vs-v2.png)
+[Animated demo](media/molten.webp) · [Full-resolution MP4](https://molten-downloads-76f1fa60.pages.dev/76f1fa60232a7436183b9f12/molten-lava-phone.mp4) · [Hero](media/lava.png)
 
 The original steel pour used repeated circular profiles, broad bright patches and a projected impact crown. The new scene follows a basalt tongue underneath a rock shelf. Perspective section traversal resolves overlapping folds. Differential travel compresses the crust, a cooling-age model changes glass roughness and emission, and strain opens incandescent seams. The illumination responds to the visible terrain. All geometry, simulation, shading, PNGs and sheets are Kujo. The existing experimental offline numeric compiler is unchanged. FFmpeg packaged completed frames and decoded media for verification.
 

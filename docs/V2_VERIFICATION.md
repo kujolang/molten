@@ -23,3 +23,12 @@ ffmpeg -v error -re -stream_loop 2 -i artifacts/v2/videos/molten-lava.mp4 -progr
 ```
 
 The scale argument selects only the RGB to YUV matrix. It leaves dimensions unchanged. Full-sequence ordering is checked separately by comparing decoded RGB samples every eight pixels against the current, preceding and following PNGs with wraparound. An external decoder must identify the intended frame as the closest of the three. This supplements the exact raw checks. The real-time decoder run covers three loops. Visual inspection is by extracted frames.
+
+## Repository preview
+
+Package the final sequence for the README after validating the lossless frames. A millisecond time base preserves the ten-second duration with alternating 33 and 34 ms frame delays. The earlier motion study has different shading and is excluded from this preview.
+
+```sh
+ffmpeg -n -threads 2 -framerate 30 -i artifacts/v2/frames/animate-%d.png -frames:v 300 -an -vf scale=480:480 -fps_mode passthrough -enc_time_base 1:1000 -c:v libwebp_anim -quality 70 -compression_level 4 -loop 0 -threads 2 artifacts/v2/demo.webp
+webpmux -info artifacts/v2/demo.webp
+```

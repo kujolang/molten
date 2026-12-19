@@ -1,12 +1,14 @@
 # MOLTEN
 
-A ten-second close view of a basalt breakout. A thin, hot layer emerges beneath a shelf, slows and folds into ropes. As the skin cools, gaps expose the hotter interior. Every pixel comes from Kujo running on a CPU.
+A ten-second volcanic lava flow rendered entirely on the CPU in Kujo.
 
-![The outlet and folded basalt rendered in Kujo](docs/media/lava.png)
+[![A glowing tongue of lava emerges beneath a basalt shelf and folds into dark, fractured crust](docs/media/molten.webp)](https://molten-downloads-76f1fa60.pages.dev/76f1fa60232a7436183b9f12/molten-lava-phone.mp4)
 
-[Full animation](artifacts/v2/videos/molten-lava.mp4) · [Early motion preview](artifacts/v2/videos/molten-lava-preview.mp4) · [Full-size still](artifacts/v2/stills/molten-lava-hero.png) · [Comparison](artifacts/v2/stills/molten-v1-vs-v2.png) · [Report](docs/V2_FINAL_REPORT.md)
+**[Download the full-resolution MP4 · 15.2 MB](https://molten-downloads-76f1fa60.pages.dev/76f1fa60232a7436183b9f12/molten-lava-phone.mp4)** · [Full-size still](docs/media/lava.png) · [Technical report](docs/V2_FINAL_REPORT.md)
 
-Media links use the local distribution layout. Large renders are excluded from Git. The [original steel pour](LEGACY.md) remains available with the legacy command.
+The animation runs at **1200 × 1200 and 30 FPS**. All 300 frames are distinct. Independently rendered loop endpoints matched pixel for pixel.
+
+Kujo computes the flow, folding crust, thermal illumination and PNG bytes. The inline preview uses all 300 final frames at 480 × 480.
 
 ## Run
 
@@ -17,7 +19,7 @@ mkdir -p artifacts
 kujo run --scheduler-no-timeout src/lava.kujo -- artifacts/smoke.png 24 24 0 0 0 42 31 1 1
 ```
 
-For full-size images extract the included compiler source archive next to this repository as ../kujo-numeric. Use a recent Rust toolchain, Cargo and clang with opaque pointers. Cargo may need network access for locked dependencies on first build. The experimental compiler consumes Kujo source offline. The stock VM then schedules independent compiled Kujo workers.
+For full-size images extract the compiler source archive from the local distribution next to this repository as ../kujo-numeric. Use a recent Rust toolchain, Cargo and clang with opaque pointers. Cargo may need network access for locked dependencies on first build. The experimental compiler consumes Kujo source offline. The stock VM then schedules independent compiled Kujo workers.
 
 ```sh
 kujo run --scheduler-no-timeout build.kujo
@@ -58,4 +60,4 @@ kujo run --scheduler-no-timeout tests/continuity.kujo -- artifacts/v2/frames 120
 
 [Architecture](docs/V2_ARCHITECTURE.md) explains the closed-form travel map, displaced 3D cross sections, cooling model, occlusion and local illumination. A marker retains its emission time modulo ten seconds. That gives the moving field a periodic boundary without reversing playback. This visual model prescribes flow and approximates thermal response. It has no pressure solver. See [limits](docs/V2_LIMITATIONS.md), [review](docs/V2_VISUAL_REVIEW.md), [verification](docs/V2_VERIFICATION.md) and [measurements](docs/V2_PERFORMANCE.md). The existing experimental Kujo numeric compiler is unchanged for V2. FFmpeg handles packaging and independent validation.
 
-[MIT license](LICENSE)
+[Legacy steel pour](LEGACY.md) · [MIT license](LICENSE)
