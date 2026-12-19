@@ -1,0 +1,13 @@
+let folder := args()[0]+"/animate-"
+mut x := parse_int(args()[1])
+mut y := parse_int(args()[2])
+mut i := 270
+while i<420 {
+    let start := folder+to_string(i%300)+".png"
+    let end := folder+to_string((i+10)%300)+".png"
+    let result := spawn_process(["artifacts/track",start,end,to_string(x),to_string(y)])
+    if !result.success { print(result.stderr) exit(1) }
+    let lines := split(trim(result.stdout),"\n")
+    print(to_json({"frame":i%300,"x":x,"y":y,"nextX":parse_int(lines[0]),"nextY":parse_int(lines[1]),"error":parse_float(lines[2])}))
+    x=parse_int(lines[0]) y=parse_int(lines[1]) i=i+10
+}
