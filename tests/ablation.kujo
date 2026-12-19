@@ -1,4 +1,4 @@
-let root := ["kujo","run","molten.kujo","--","preview","--output","artifacts/compare","--json"]
+let root := ["kujo","run","legacy.kujo","--","preview","--output","artifacts/compare","--json"]
 let baseline := spawn_process([...root,"--name","sample"])
 if !baseline.success { print(baseline.stderr) exit(1) }
 for feat in ["smoke","heat","haze","scattering","dust"] {
