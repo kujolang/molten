@@ -1,0 +1,104 @@
+/Users/robertdevore/2026/Kujolang/kujo-repos/molten
+Fri Dec 18 21:30:19 EST 2026
+Darwin MacBook-Pro 25.6.0 Darwin Kernel Version 25.6.0: Fri Jul 31 19:11:49 PDT 2026; root:xnu-12377.161.14~5/RELEASE_X86_64 x86_64
+hw.ncpu: 12
+hw.memsize: 17179869184
+machdep.cpu.brand_string: Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz
+machdep.cpu.features: FPU VME DE PSE TSC MSR PAE MCE CX8 APIC SEP MTRR PGE MCA CMOV PAT PSE36 CLFSH DS ACPI MMX FXSR SSE SSE2 SS HTT TM PBE SSE3 PCLMULQDQ DTES64 MON DSCPL VMX EST TM2 SSSE3 FMA CX16 TPR PDCM SSE4.1 SSE4.2 x2APIC MOVBE POPCNT AES PCID XSAVE OSXSAVE SEGLIM64 TSCTMR AVX1.0 RDRAND F16C
+machdep.cpu.leaf7_features: RDWRFSGS TSC_THREAD_OFFSET SGX BMI1 AVX2 SMEP BMI2 ERMS INVPCID FPU_CSDS MPX RDSEED ADX SMAP CLFSOPT IPT SGXLC MDCLEAR TSXFA IBRS STIBP L1DF ACAPMSR SSBD
+Mach Virtual Memory Statistics: (page size of 4096 bytes)
+Pages free:                                     4164.
+Pages active:                                1433403.
+Pages inactive:                              1431783.
+Pages speculative:                               772.
+Pages throttled:                                   0.
+Pages wired down:                             937326.
+Pages purgeable:                               12053.
+"Translation faults":                     2938957254.
+Pages copy-on-write:                       142471642.
+21:30  up 10:05, 1 user, load averages: 4.59 4.11 6.31
+200.0 /Users/robertdevore/.rustup/toolchains/stable-x86_64-apple-darwi
+ 30.9 /Library/Frameworks/Python.framework/Versions/3.10/Resources/Pyt
+  8.6 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/W
+  8.0 /Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.
+  6.4 gh
+  4.8 /Library/SystemExtensions/0A7A4C1E-5448-4A11-B0FE-6224DD4A2844/c
+  2.1 /usr/libexec/trustd
+  1.9 /System/Library/ExtensionKit/Extensions/iLifeSlideshows.appex/Co
+  1.5 /usr/sbin/notifyd
+  1.0 /Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex
+Filesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on
+/dev/disk1s2   466Gi   426Gi    20Gi    96%    6.4M  206M    3%   /System/Volumes/Data
+-t: cpu time (seconds)              unlimited
+-f: file size (blocks)              unlimited
+-d: data seg size (kbytes)          unlimited
+-s: stack size (kbytes)             8192
+-c: core file size (blocks)         0
+-v: address space (kbytes)          unlimited
+-l: locked-in-memory size (kbytes)  unlimited
+-u: processes                       2784
+-n: file descriptors                1048575
+/Users/robertdevore/.local/bin/kujo
+/usr/local/bin/ffmpeg
+/usr/local/bin/ffprobe
+/Library/Frameworks/Python.framework/Versions/3.10/bin/sample
+perf not found
+/usr/local/bin/hyperfine
+rustc 1.96.0 (ac68faa20 2026-05-25)
+kujo 1.10.0
+-rwxr-xr-x  1 robertdevore  staff  44885296 Nov 28 14:02 /Users/robertdevore/.local/bin/kujo
+3cab11522ed34d22be09d33ac16d5c4af9887ec0e70f8c4ef93818864d514c14  /Users/robertdevore/.local/bin/kujo
+/Users/robertdevore/.local/bin/kujo:
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 61439.120.27)
+	/System/Library/Frameworks/SystemConfiguration.framework/Versions/A/SystemConfiguration (compatibility version 1.0.0, current version 1351.120.3)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 3502.1.255)
+	/usr/lib/libz.1.dylib (compatibility version 1.0.0, current version 1.2.12)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1351.0.0)
+kujo
+e3dff513d93c3beaaf2d8d89e6aa82e5c09463b7
+## codex/native-search...origin/codex/native-search [ahead 8, behind 473]
+ M src/jit.rs
+ M src/search/command.rs
+ M src/search/scan.rs
+ M src/search/walk.rs
+ M tests/jit_checked_arithmetic.rs
+?? .codex-attachments/
+and practical application scripting. The runtime is written in Rust. `kujo run`
+spec
+cd548f629dfdb59089217955dc0f4fa9ce9abf72
+## main...origin/main
+eval
+80d22bea12a7f437bd42498cb1efced17d877b9f
+## main...origin/main
+kujo run main.kujo -- run <suite>
+lens
+20071d8e30220d5ddbb8c548a1f3be25695a821f
+## main...origin/main [behind 6]
+?? .build/
+kujo run tests/lens_tests.kujo   # full test suite passes
+dispatch
+a397e6dd21f7db48e81c21afcee55e6a74a66531
+## main...origin/main
+DISPATCH_OFFLINE_FIXTURE=true kujo run dispatch.kujo demo "Routing review" \
+workcell
+bc3f47afe54977fe4b4f8a00fd499c138f20779b
+## main...origin/main [behind 6]
+runledger
+ab0ec5d2edb7ffd913f48d092aa6fc17cab58d13
+## main...origin/main [behind 5]
+?? .build/
+?? .local/
+?? evidence/
+`kujo run ...`). Python's linting tool named `kujo` is not compatible.
+shipcheck
+7eedd9e02d8730d65e06e16f4984d909d23539bc
+## main...origin/main [behind 4]
+kujo run shipcheck.kujo help
+casefile
+92e1d9bee2faaba322476e82dcea7510850885e0
+## main...origin/main [behind 5]
+kujo run casefile.kujo -- help
+software-factory
+8c9d6bc2c4716893fdc91d6e14815cd9f7eba92d
+## main...origin/main
