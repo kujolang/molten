@@ -1,0 +1,53 @@
+// Build a tiled review image from same-sized RGB8 MOLTEN PNGs, in row order.
+// Inputs must already have passed independent PNG validation.
+let av := args()
+let path := av[0]
+let columns := parse_int(av[1])
+let side := parse_int(av[2])
+let step := parse_int(av[3])
+let ids := slice(av,4,len(av))
+assert_equal(len(ids)%columns,0)
+assert_equal(side%step,0)
+let tile := side/step
+let w := to_float(tile*columns)
+let h := to_float(tile*(len(ids)/columns))
+mut raw := bytes([])
+mut i := 0
+while i<len(ids) {
+    mut tiles := []
+    mut k := 0
+    while k<columns {
+        let data := read_binary_file(ids[i+k])
+        assert_equal(data[18]*256+data[19],side)
+        assert_equal(data[22]*256+data[23],side)
+        tiles=push(tiles,data)
+        k=k+1
+    }
+    mut line := 0
+    while line<side {
+        mut strip := bytes([0])
+        for data in tiles {
+            mut x := 0
+            while x<side {
+                let p := line*(side*3+1)+1+x*3
+                let off := 48+p+5*(p/65535)
+                if step==1 && x==0 && p%65535+side*3<=65535 {
+                    strip=concat(strip,slice(data,off,off+side*3))
+                    x=side
+                } else {
+                    strip=concat(strip,bytes([data[off],data[49+p+5*((p+1)/65535)],data[50+p+5*((p+2)/65535)]]))
+                    x=x+step
+                }
+            }
+        }
+        raw=concat(raw,strip)
+        line=line+step
+    }
+    i=i+columns
+}
+let tmp := path+".raw"
+write_file_atomic(tmp,raw,true)
+let result := spawn_process(["artifacts/encode",path+".part",to_string(w),to_string(h),tmp])
+if !result.success { print(result.stderr) exit(1) }
+rename_file(path+".part",path)
+delete_file(tmp)

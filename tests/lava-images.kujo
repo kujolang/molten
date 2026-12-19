@@ -1,0 +1,57 @@
+func invoke(command) {
+    let job := spawn_process(command,{"timeout_ms":180000})
+    if !job.success { print(command,job.stderr,job.stdout) exit(1) }
+    return job.stdout
+}
+let root := "artifacts/v2/check"
+if !file_exists(root) { create_dir(root) }
+let base := ["kujo","run","--scheduler-no-timeout","molten.kujo","--","animate","--frames","4","--width","80","--height","80","--samples","2","--output",root]
+let serial := invoke(base)
+mut ids := []
+for i in [0,1,2,3] { ids=push(ids,sha256_file(root+"/animate-"+to_string(i)+".png")) }
+let batch := invoke([...base,"--workers","2"])
+for i in [0,1,2,3] { assert_equal(ids[i],sha256_file(root+"/animate-"+to_string(i)+".png")) }
+let p := root+"/animate-0.png"
+let data := read_binary_file(p)
+assert_equal(slice(data,0,8),bytes([137,80,78,71,13,10,26,10]))
+assert_equal(data[19],80)
+assert_equal(data[23],80)
+assert_equal(data[25],2)
+write_file_atomic(p,slice(data,0,185),true)
+write_file_atomic(p+".part","interrupted",true)
+let retry := invoke([...base,"--resume"])
+assert_equal(sha256_file(p),ids[0])
+let seed := invoke([...base,"--seed","14","--resume"])
+assert_equal(sha256_file(p)!=ids[0],true)
+let restored := invoke([...base,"--resume"])
+assert_equal(sha256_file(p),ids[0])
+write_file_atomic(root+"/CANCEL","test",true)
+let cancel := spawn_process(base)
+delete_file(root+"/CANCEL")
+assert_equal(cancel.success,false)
+assert_equal(sha256_file(p),ids[0])
+let loopCheck := invoke(["kujo","run","molten.kujo","--","verify-loop","--quality","micro","--output",root])
+let views := ["kujo","run","molten.kujo","--","render","--quality","micro","--output",root,"--json"]
+let reference := parse_json(invoke(views))
+for flag in ["--no-aa","--no-dither","--no-bounce","--no-shadows","--no-bloom"] {
+    let trial := parse_json(invoke([...views,flag]))
+    assert_equal(trial["sha256"]!=reference["sha256"],true)
+}
+let light := parse_json(invoke([...views,"--mode","20","--name","indirect"]))
+let none := parse_json(invoke([...views,"--mode","20","--name","disabled","--no-bounce"]))
+assert_equal(light["sha256"]!=none["sha256"],true)
+let shadow := parse_json(invoke([...views,"--mode","21","--name","shadow"]))
+let unlit := parse_json(invoke([...views,"--mode","21","--name","clear","--no-shadows"]))
+assert_equal(shadow["sha256"]!=unlit["sha256"],true)
+for m in ["4","5","7","8","14","15","16","17","18","20","21"] {
+    let now := parse_json(invoke([...views,"--mode",m,"--frame","0"]))
+    let later := parse_json(invoke([...views,"--mode",m,"--frame","44"]))
+    assert_equal(now["sha256"]!=later["sha256"],true)
+    let fields := split(trim(invoke(["artifacts/compare-lava",now["path"],later["path"],"128","1"])),"\n")
+    assert_equal(parse_float(fields[7]),0.0)
+    assert_equal(parse_float(fields[8])>0.0,true)
+}
+let errorView := parse_json(invoke([...views,"--mode","24","--name","failure"]))
+let black := split(trim(invoke(["artifacts/compare-lava",errorView["path"],errorView["path"],"128","1"])),"\n")
+assert_equal(parse_float(black[3]),0.0)
+print("Lava image checks passed. Serial, parallel, interruption, cache, seed, cancellation, loop, five ablations, moving fields, fixed rock and instability view.")

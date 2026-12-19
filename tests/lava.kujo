@@ -10,3 +10,4 @@ let program := helpers+replace(read_file("tests/lava-fields.kujo"),"// FLOW_BODY
 write_file_atomic("artifacts/fields.kujo",program,true)
 print(run(["kujo","run","--scheduler-no-timeout","artifacts/fields.kujo"]))
 print(run(["kujo","run","tests/run.kujo"]))
+print(run(["kujo","run","--scheduler-no-timeout","tests/lava-images.kujo"]))
