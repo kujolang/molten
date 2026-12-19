@@ -231,6 +231,37 @@ while cell<w*h {
     cell=cell+1.0
 }
 // Transfer
+// Conservative projected bounds for incoming radiance. A source farther than
+// the longest ray cannot contribute. Empty rows have an inverted interval.
+mut mins := []
+mut maxs := []
+mut low := []
+mut high := []
+mut y0 := 0.0
+let pad := floor(0.174/pitch)+1.0
+while y0<h {
+    mut x0 := 0.0
+    mut start := 2.0*w+pad
+    mut endX := -pad-1.0
+    while x0<w {
+        if energies[to_int(y0*w+x0)]>0.0 { start=lo(start,x0-pad) endX=x0+pad }
+        x0=x0+1.0
+    }
+    mins=push(mins,start) maxs=push(maxs,endX)
+    y0=y0+1.0
+}
+y0=0.0
+while y0<h {
+    mut pos := hi(0.0,y0-pad)
+    mut left := w
+    mut right := -1.0
+    while pos<lo(h,y0+pad+1.0) {
+        left=lo(left,mins[to_int(pos)]) right=hi(right,maxs[to_int(pos)])
+        pos=pos+1.0
+    }
+    low=push(low,left) high=push(high,right)
+    y0=y0+1.0
+}
 mut raw := bytes([])
 let ppm := to_float(bit_and(flags,32))
 if ppm>0.5 {
@@ -336,6 +367,8 @@ while p<w*h {
     // the highest intervening elevation seen along each ray.
     mut haze := 0.0
     mut rayNo := 0.0
+    if ix<low[to_int(iy)] { rayNo=8.0 }
+    if ix>high[to_int(iy)] { rayNo=8.0 }
     while rayNo<8.0 {
         let vx := cos(rayNo*0.7853981633974483)
         let vz := sin(rayNo*0.7853981633974483)
@@ -352,11 +385,13 @@ while p<w*h {
                 let run := sqrt(sq(wx)+sq(dz)+0.00000001)
                 let angle := wy/run
                 let emission := energies[hit]
+                if emission>0.0 {
                 let distance := sqrt(run*run+wy*wy)
                 let vis := ease(0.77+1.54*(angle-blocker))
                 let facing := sat((wx*nx+wy*ny+dz*nz)/distance)
                 bounce=bounce+vis*emission*(0.06+facing)/(1.0+sq(15.0*distance))
                 haze=haze+emission/(1.0+sq(76.0*reach*pitch))
+                }
                 blocker=hi(blocker,angle-0.002/run)
             } } } }
             reach=reach*2.08
