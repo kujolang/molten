@@ -1,0 +1,29 @@
+#!/bin/sh
+# External measurement only. Place fresh results in a unique directory.
+set -eu
+dir=$(mktemp -d artifacts/measure-XXXXXX)
+echo "$dir"
+: > "$dir/empty.kujo"
+for i in 1 2 3; do
+    /usr/bin/time -l kujo run "$dir/empty.kujo" 2>"$dir/start$i.log"
+    for mode in vm jit interpreter native; do
+        set -- kujo run
+        case $mode in
+        jit) set -- "$@" --jit ;;
+        interpreter) set -- "$@" --interpreter ;;
+        esac
+        set -- "$@" src/frame.kujo --
+        if [ "$mode" = native ]; then set -- artifacts/frame; fi
+        /usr/bin/time -l "$@" "$dir/$mode$i.png" 32 32 0 0 0 42 31 1 1 2>"$dir/$mode$i.log"
+        cmp "$dir/vm$i.png" "$dir/$mode$i.png"
+    done
+done
+for n in 128 300 600 1200 1920 2400; do
+    s=1
+    if [ "$n" -ge 1200 ]; then s=2; fi
+    if [ "$n" -ge 1920 ]; then s=3; fi
+    for i in 1 2 3; do
+        /usr/bin/time -l artifacts/frame "$dir/$n-$i.png" "$n" "$n" 0 0 0 42 31 "$s" 1 2>"$dir/$n-$i.log"
+        cmp "$dir/$n-1.png" "$dir/$n-$i.png"
+    done
+done

@@ -1,0 +1,9 @@
+// Reuse the exact production encoder, including checksums.
+let frame := read_file("src/frame.kujo")
+let encoder := split(frame,"// PNG, one IDAT with stored DEFLATE blocks")[1]
+let code := "func lo(a,b) { if a<b { return a } return b }\n"+read_file("src/sheet.kujo")+"\nif true {\n"+encoder
+write_file_atomic("artifacts/sheet.kujo",code,true)
+for k in args() {
+    let task := spawn_process(["kujo","run","--scheduler-no-timeout","artifacts/sheet.kujo","--","artifacts/stills/molten-"+k+".png",k],{"timeout_ms":600000})
+    if !task.success { print(task.stderr) exit(1) }
+}

@@ -1,0 +1,38 @@
+// Each tiny test changes one contract. Control runs the corresponding valid operation.
+let cases := [
+["arity","print(sqrt(1.0,2.0))","print(sqrt(1.0))"],
+["type","print(sin(\"x\"))","print(sin(0.0))"],
+["reference","print(not_defined)","print(1)"],
+["index","print([0][1])","print([0][0])"],
+["domain","print(sqrt(-1.0))","print(sqrt(1.0))"],
+["termination","mut i := 0 while i<=3 { i=i+1 } assert_equal(i,3)","mut i := 0 while i<3 { i=i+1 } assert_equal(i,3)"],
+["channel","print(bytes([256]))","print(bytes([255]))"],
+["coefficient","assert_equal(1.1<1.0,true)","assert_equal(0.9<1.0,true)"],
+["age","assert_equal(-0.1>=0.0,true)","assert_equal(0.1>=0.0,true)"],
+["extent","assert_equal(0>0,true)","assert_equal(1>0,true)"],
+["metadata","assert_equal(bytes([137,79]),bytes([137,80]))","assert_equal(bytes([137,80]),bytes([137,80]))"],
+["geometry","assert_equal(sqrt(9.0+15.0),5.0)","assert_equal(sqrt(9.0+16.0),5.0)"],
+["normal","assert_equal(abs(0.6*0.6+0.7*0.7-1.0)<0.000001,true)","assert_equal(abs(0.6*0.6+0.8*0.8-1.0)<0.000001,true)"],
+["cooling","assert_equal(1800+10<1800,true)","assert_equal(1800-10<1800,true)"],
+["frequency","assert_equal(abs(sin(6.283185307179586*1.2))<0.000001,true)","assert_equal(abs(sin(6.283185307179586*2.0))<0.000001,true)"],
+["cleanup","assert_equal(file_exists(\"artifacts/mutant.kujo\"),false)","assert_equal(file_exists(\"artifacts/mutant.kujo\"),true)"],
+["iteration","assert_equal([2,1],[1,2])","assert_equal([1,2],[1,2])"],
+["worker-order","assert_equal([0,2,1],[0,1,2])","assert_equal([0,1,2],[0,1,2])"],
+["syntax","let x := )","let x := 0"]
+]
+let path := "artifacts/mutant.kujo"
+for c in cases {
+    write_file_atomic(path,c[2],true)
+    let ok := spawn_process(["kujo","run",path],{"timeout_ms":3000})
+    write_file_atomic(path,c[1],true)
+    let check := spawn_process(["kujo","check",path],{"timeout_ms":3000})
+    let trial := spawn_process(["kujo","run",path],{"timeout_ms":3000})
+    mut stage := "miss"
+    if !check.success { stage="check" }
+    else if !trial.success {
+        stage="runtime"
+        if contains(c[1],"assert_equal")==1 { stage="assertion" }
+    }
+    print(to_json({"case":c[0],"source":c[1],"control":ok.success,"stage":stage,"diagnostic":trial.stderr,"stdout":trial.stdout,"exit":trial.exitcode}))
+}
+delete_file(path)

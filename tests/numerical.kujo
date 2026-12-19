@@ -1,0 +1,52 @@
+// Absolute tolerances fixed for bounded, order-one values. No pixel tolerance.
+func near(a,b) {
+    if !(abs(a-b)<0.000000001) { print("mismatch",a,b) exit(1) }
+}
+func dot3(a,b) { return a[0]*b[0]+a[1]*b[1]+a[2]*b[2] }
+func cross3(a,b) { return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]] }
+func plus(a,b,m) { return [a[0]+b[0]*m,a[1]+b[1]*m,a[2]+b[2]*m] }
+func transform(rows,v) { return [dot3(rows[0],v),dot3(rows[1],v),dot3(rows[2],v)] }
+let ex := [1,0,0]
+let ey := [0,1,0]
+assert_equal(cross3(ex,ey),[0,0,1])
+assert_equal(plus(plus(ex,ey,1),ey,-1),ex)
+assert_equal(transform([ey,ex,[0,0,1]],ex),ey)
+near(dot3(ex,ey),0.0)
+near(radius(3.0,4.0),5.0)
+near(mix(1.0,3.0,0.25),1.5)
+near(display(0.0),0.0)
+near(sat(2.0),1.0)
+near(sat(-0.1),0.0)
+near(smooth(0.5),0.5)
+near(hash(9.0),hash(9.0))
+let incidence := [0.6,-0.8,0.0]
+near(dot3(incidence,incidence),1.0)
+near(plus(incidence,ey,-2.0*dot3(incidence,ey))[1],0.8)
+let sn := 0.42
+let cs := sqrt(1.0-sn*sn)
+near(sq(cs)+sq(sn),1.0)
+let tau := 6.283185307179586
+mut i := 0
+mut residual := 0.0
+while i<301 {
+    let t := tau*i/300.0
+    let x := i/200.0-0.75
+    let z := 0.1*cos(t)
+    let impact := drift(1.17,t)
+    near(drift(1.17,t+tau),impact)
+    near(jet(1.17,t+tau),jet(1.17,t))
+    let value := wave(x,z,t,impact)
+    let future := wave(x,z,t+tau,drift(1.17,t+tau))
+    residual=hi(residual,abs(future-value))
+    near(value,future)
+    if !(abs(value)<0.25 && jet(1.17,t)>0.0 && speed(1.17)>speed(0.0)) { exit(1) }
+    let face := sqrt(1.0-x*x)
+    near(sq(face)+sq(x),1.0)
+    near(((0.23*cs-z*sn)+z*sn)/cs,0.23)
+    let birth := hash(i+0.3)*10.0
+    near(fract((10.0-birth)/10.0),fract(-birth/10.0))
+    near(sin(18.0*t),sin(18.0*(t+tau)))
+    if !(display(i*0.01)>=0.0 && display(i*0.01)<=1.0) { exit(1) }
+    i=i+1
+}
+print("numerical grid",i,"max wave residual",residual)

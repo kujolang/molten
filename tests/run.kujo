@@ -1,0 +1,40 @@
+func run(argv) {
+    let r := spawn_process(argv,{"timeout_ms":120000})
+    if !r.success { print(argv,r.stderr,r.stdout) exit(1) }
+    return r.stdout
+}
+let source := read_file("src/frame.kujo")
+let helpers := split(source,"let w := parse_float")[0]
+write_file_atomic("artifacts/numerical.kujo",helpers+read_file("tests/numerical.kujo"),true)
+print(run(["kujo","run","artifacts/numerical.kujo"]))
+let root := "artifacts/test-run"
+if !file_exists(root) { create_dir(root) }
+let base := ["kujo","run","molten.kujo","--","animate","--width","32","--height","32","--samples","1","--output",root,"--frames","3"]
+let one := run(base)
+let p := root+"/animate-0.png"
+let golden := sha256_file(p)
+assert_equal(golden,"f73f3a02d6d9a67e166ece00a8dbaabd37c088e8575b60a642d97976b894e663")
+let more := run([...base,"--workers","2"])
+assert_equal(sha256_file(p),golden)
+let data := read_binary_file(p)
+assert_equal(slice(data,0,8),bytes([137,80,78,71,13,10,26,10]))
+assert_equal(data[19],32)
+assert_equal(data[23],32)
+assert_equal(data[24],8)
+assert_equal(data[25],2)
+assert_equal(data[41],120)
+assert_equal(data[42],1)
+assert_equal(data[43],1)
+assert_equal(slice(data,len(data)-4,len(data)),bytes([174,66,96,130]))
+write_file_atomic(p,slice(data,0,48),true)
+let repair := run([...base,"--resume"])
+assert_equal(sha256_file(p),golden)
+write_file_atomic(p+".part","interrupted",true)
+let retry := run(base)
+assert_equal(sha256_file(p),golden)
+let loopCheck := run(["kujo","run","molten.kujo","--","verify-loop","--quality","micro","--output",root])
+for bad in [["--width","-1"],["--workers","0"],["--mode","13"],["--memory","1"],["--format","jpg"],["--bogus"]] {
+    let result := spawn_process([...base,...bad])
+    assert_equal(result.success,false)
+}
+print("golden, PNG framing, worker parity, resume, retry, loop and invalid CLI passed")
