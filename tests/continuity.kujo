@@ -1,0 +1,62 @@
+func hi(a,b) { if a>b { return a } return b }
+func lo(a,b) { if a<b { return a } return b }
+// Arguments: input directory, square side, separately rendered endpoint, stride, report path.
+let av := args()
+let path := av[0]+"/animate-"
+func measure(a,b,s,stride) {
+    let job := spawn_process(["artifacts/compare-lava",a,b,s,stride])
+    if !job.success { print(job.stderr) exit(1) }
+    let r := split(trim(job.stdout),"\n")
+    assert_equal(len(r),9)
+    return {"pixels":parse_int(r[0]),"mae":parse_float(r[1]),"bias":parse_float(r[2]),"brightness":parse_float(r[3]),"hot":parse_float(r[4]),"dark":parse_float(r[5]),"clip":parse_float(r[6]),"fixed":parse_float(r[7]),"center":parse_float(r[8])}
+}
+let endpoint := measure(path+"0.png",av[2],av[1],"1")
+assert_equal(endpoint["pixels"],0)
+mut rows := []
+mut seen := {}
+mut i := 0
+mut total := 0.0
+mut peak := 0.0
+mut low := 1000.0
+mut maxBias := 0.0
+mut time := 0.0
+let first := parse_json(read_file(path+"0.png.json"))
+let identity := split(first["signature"],":")
+while i<300 {
+    let name := path+to_string(i)+".png"
+    let next := path+to_string((i+1)%300)+".png"
+    let rec := parse_json(read_file(name+".json"))
+    let sig := split(rec["signature"],":")
+    assert_equal(slice(sig,0,4),slice(identity,0,4))
+    assert_equal(rec["frame"],i)
+    assert_equal(abs(rec["seconds"]-i/30.0)<0.000000001,true)
+    assert_equal(abs(parse_float(rec["params"][2])-i)<0.000000001,true)
+    assert_equal(rec["params"][0],av[1])
+    assert_equal(rec["params"][1],av[1])
+    assert_equal(slice(rec["params"],3,9),slice(first["params"],3,9))
+    assert_equal(rec["path"],name)
+    assert_equal(rec["bytes"],file_size(name))
+    let sha := sha256_file(name)
+    assert_equal(rec["sha256"],sha)
+    assert_equal(has_key(seen,sha),0)
+    seen[sha]=true
+    time=time+rec["us"]
+    let row := measure(name,next,av[1],av[3])
+    assert_equal(row["mae"]>0.0,true)
+    assert_equal(row["center"]>0.0,true)
+    assert_equal(row["clip"]<0.01,true)
+    assert_equal(abs(row["bias"])<2.0,true)
+    total=total+row["mae"]
+    peak=hi(peak,row["mae"])
+    low=lo(low,row["mae"])
+    maxBias=hi(maxBias,abs(row["bias"]))
+    rows=push(rows,row)
+    i=i+1
+}
+let seam := rows[299]["mae"]
+let ordinary := (rows[298]["mae"]+rows[0]["mae"])*0.5
+assert_equal(abs(seam-ordinary)<ordinary*0.35,true)
+assert_equal(peak<total/300.0*2.5,true)
+let summary := {"unique":len(seen),"side":av[1],"stride":av[3],"endpoint":endpoint,"min":low,"mean":total/300.0,"max":peak,"maxBrightnessChange":maxBias,"seam":seam,"meanSeconds":time/300000000.0}
+write_file_atomic(av[4],to_json({"summary":summary,"transitions":rows}),true)
+print(to_json(summary))

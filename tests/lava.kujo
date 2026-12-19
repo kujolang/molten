@@ -1,0 +1,12 @@
+func run(command) {
+    let job := spawn_process(command,{"timeout_ms":180000})
+    if !job.success { print(command,job.stdout,job.stderr) exit(1) }
+    return job.stdout
+}
+let src := read_file("src/lava.kujo")
+let body := split(split(src,"if hi(border-1.0,-gate)<0.0 {")[1],"} else {\n            // Irregular joint")[0]
+let helpers := split(src,"let w := parse_float")[0]
+let program := helpers+replace(read_file("tests/lava-fields.kujo"),"// FLOW_BODY",body)
+write_file_atomic("artifacts/fields.kujo",program,true)
+print(run(["kujo","run","--scheduler-no-timeout","artifacts/fields.kujo"]))
+print(run(["kujo","run","tests/run.kujo"]))

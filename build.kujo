@@ -11,6 +11,7 @@ func compile(root,source,target) {
 }
 compile(root,"src/frame.kujo","artifacts/frame")
 compile(root,"src/lava.kujo","artifacts/lava")
+compile(root,"tests/compare.kujo","artifacts/compare-lava")
 let prep := spawn_process(["kujo","run","src/review.kujo"])
 if !prep.success { print(prep.stderr) exit(1) }
 compile(root,"artifacts/encode.kujo","artifacts/encode")

@@ -1,0 +1,56 @@
+// Compare the unfiltered RGB bytes of two known MOLTEN PNGs. Independent
+// decoder checks supply the separate framing/CRC oracle. Do not use for arbitrary PNG.
+let a := read_binary_file(args()[0])
+let b := read_binary_file(args()[1])
+let side := parse_float(args()[2])
+let step := parse_float(args()[3])
+mut y := 0.0
+mut changes := 0.0
+mut total := 0.0
+mut signed := 0.0
+mut brightness := 0.0
+mut high := 0.0
+mut dark := 0.0
+mut clipped := 0.0
+mut count := 0.0
+mut fixed := 0.0
+mut center := 0.0
+while y<side {
+    mut x := 0.0
+    while x<side {
+        let address := y*(side*3.0+1.0)+x*3.0+1.0
+        mut channel := 0.0
+        mut delta := 0.0
+        mut luma := 0.0
+        while channel<3.0 {
+            let q := address+channel
+            let k := to_int(48.0+q+5.0*floor(q/65535.0))
+            let aa := to_float(a[k])
+            let bb := to_float(b[k])
+            delta=delta+abs(aa-bb)
+            signed=signed+bb-aa
+            luma=luma+aa
+            if channel<0.5 {
+                if aa>205.0 { high=high+1.0 }
+                if aa<78.0 { dark=dark+1.0 }
+                if aa>253.5 { clipped=clipped+1.0 }
+            }
+            channel=channel+1.0
+        }
+        if delta>0.0 { changes=changes+1.0 }
+        if x<side*0.16 { if y<side*0.16 { fixed=fixed+delta } }
+        if abs(x-side*0.5)<side*0.12 { if abs(y-side*0.5)<side*0.12 { center=center+delta } }
+        total=total+delta brightness=brightness+luma count=count+1.0
+        x=x+step
+    }
+    y=y+step
+}
+print(changes)
+print(total/(3.0*count))
+print(signed/(3.0*count))
+print(brightness/(3.0*count))
+print(high/count)
+print(dark/count)
+print(clipped/count)
+print(fixed)
+print(center)

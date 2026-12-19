@@ -1,0 +1,82 @@
+// Evaluated by the ordinary VM with the production scalar functions prepended.
+func close(a,b,tolerance) {
+    if !(abs(a-b)<=tolerance) { print("outside tolerance",a,b,tolerance) exit(1) }
+}
+func states(s,u,clock) {
+    let x := 0.0
+    let z := 0.0
+    let seed := 42.0
+    let origin := seed*0.711
+    let edge := abs(u)
+    let border := edge
+    mut material := 0.0
+    mut age := 0.0
+    mut gap := 0.0
+    mut grain := 0.0
+    mut stress := 0.0
+    mut elevation := 0.0
+    mut forward := 0.0
+    // FLOW_BODY
+    return [elevation,forward,age,grain,stress,gap,cooling(age),radiance(age,gap,grain),speed(s,u),sqrt(age)*0.0024]
+}
+func feature(s,u,t) { return carried(3.1*u,fract((travel(s,u)-t)*0.1),6.0) }
+let eps := 0.000001
+mut maxResidual := 0.0
+mut maxDerivative := 0.0
+mut active := 0
+mut moving := 0
+mut cases := 0
+mut station := 1
+while station<=24 {
+    let s := station*0.078
+    mut lateral := -4
+    while lateral<=4 {
+        let u := lateral*0.24
+        let a := states(s,u,0.0)
+        let b := states(s,u,10.0)
+        let next := states(s,u,eps)
+        let prev := states(s,u,-eps)
+        let left := states(s,u,10.0-eps)
+        let right := states(s,u,10.0+eps)
+        let later := states(s,u,0.61)
+        if abs(later[0]-a[0])>0.0001 { moving=moving+1 }
+        if a[5]>0.02 { active=active+1 }
+        mut k := 0
+        while k<len(a) {
+            close(a[k],b[k],0.000000001)
+            maxResidual=hi(maxResidual,abs(a[k]-b[k]))
+            let da := (next[k]-prev[k])/(2.0*eps)
+            let db := (right[k]-left[k])/(2.0*eps)
+            close(da,db,0.00001)
+            maxDerivative=hi(maxDerivative,abs(da-db))
+            k=k+1
+        }
+        assert_equal(a[2]>=0.0 && a[9]>=0.0,true)
+        assert_equal(a[6]>=640.0 && a[6]<=1456.0,true)
+        assert_equal(a[8]>0.0 && a[8]<=0.05,true)
+        assert_equal(a[5]>=0.0 && a[5]<=1.0,true)
+        assert_equal(a[7]>0.0 && a[7]<50.0,true)
+        assert_equal(a[0]>-0.1 && a[0]<0.26,true)
+        close((travel(s+eps,u)-travel(s-eps,u))/(2.0*eps),1.0/speed(s,u),0.00000005)
+        // Trace a material parcel through the time boundary by inverting T.
+        let delta := 0.03333333333333333
+        let coefficient := 1.0+0.043*u*u+0.088*sq(u*u)
+        let downstream := (sqrt(400.0+54.0*(travel(s,u)+delta)/coefficient)-20.0)/27.0
+        assert_equal(downstream>s,true)
+        close(feature(s,u,10.0-delta),feature(downstream,u,0.0),0.000000001)
+        close(feature(s,u,-delta),feature(downstream,u,0.0),0.000000001)
+        cases=cases+1 lateral=lateral+1
+    }
+    station=station+1
+}
+assert_equal(active>0 && moving>cases/2,true)
+assert_equal(speed(0.5,0.0)>speed(0.5,0.99),true)
+assert_equal(speed(0.1,0.0)>speed(1.5,0.0),true)
+assert_equal(cooling(0.1)>cooling(1.0) && cooling(1.0)>cooling(10.0),true)
+assert_equal(radiance(20.0,1.0,0.5)>radiance(20.0,0.0,0.5),true)
+close(carried(0.1,0.99999999,3.0),carried(0.1,0.0,3.0),0.000000001)
+close(noise(1.0-eps,2.8),noise(1.0+eps,2.8),0.000000001)
+close(fold(0.283),fold(2.283),0.000000001)
+close(display(0.0),0.0,0.000000001)
+assert_equal(display(400.0)<=1.0 && display(0.2)>display(0.1),true)
+print(to_json({"states":cases,"fieldResidual":maxResidual,"derivativeResidual":maxDerivative,"open":active,"moving":moving}))
