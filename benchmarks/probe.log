@@ -1,0 +1,61 @@
+
+328955.0478488305
+        4.56 real         4.54 user         0.01 sys
+             5386240  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                2038  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                 642  involuntary context switches
+         23244462037  instructions retired
+         12022799249  cycles elapsed
+             2531328  peak memory footprint
+--jit
+JIT opt-in requested; unsupported bytecode regions will use the VM (unsupported opcode in chunk '<script>' at instruction 0: MakeClosure(0)).
+328955.0478488305
+        3.00 real         2.97 user         0.01 sys
+             9150464  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                2964  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                 698  involuntary context switches
+         17822802007  instructions retired
+          7160990877  cycles elapsed
+             4595712  peak memory footprint
+--interpreter
+328955.0478488305
+        3.05 real         3.01 user         0.02 sys
+             5955584  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                2178  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                1191  involuntary context switches
+         15356712416  instructions retired
+          6724626614  cycles elapsed
+             2957312  peak memory footprint

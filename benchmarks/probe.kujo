@@ -1,0 +1,10 @@
+func integrate(n) {
+    mut s := 0.0
+    mut x := 0.0
+    while x < n {
+        s = s + sqrt(x + 1.0) * sin(x * 0.003)
+        x = x + 1.0
+    }
+    return s
+}
+print(integrate(1000000.0))
