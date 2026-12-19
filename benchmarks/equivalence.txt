@@ -1,0 +1,6 @@
+f54a805d7e724962733dfb32770f9ab39de0cca9  artifacts/before1.png
+f54a805d7e724962733dfb32770f9ab39de0cca9  artifacts/before2.png
+f54a805d7e724962733dfb32770f9ab39de0cca9  artifacts/before3.png
+f54a805d7e724962733dfb32770f9ab39de0cca9  artifacts/after1.png
+f54a805d7e724962733dfb32770f9ab39de0cca9  artifacts/after2.png
+f54a805d7e724962733dfb32770f9ab39de0cca9  artifacts/after3.png

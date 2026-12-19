@@ -77,8 +77,25 @@ mut red := []
 mut green := []
 mut blue := []
 mut depth := []
+mut vertical := []
+mut distances := []
+mut widths := []
+mut axes := []
+mut slotNo := 0.0
+while slotNo<samples {
+    vertical=push(vertical,0.0) distances=push(distances,0.0) widths=push(widths,0.0) axes=push(axes,0.0)
+    slotNo=slotNo+1.0
+}
 mut row := 0.0
 while row < h {
+    mut si := 0.0
+    while si<samples {
+        let lineY := center+(h*0.5-row-(si+0.5)/samples)*pitch
+        let drop := hi(0.0,0.75-lineY/cs)
+        vertical[to_int(si)]=lineY distances[to_int(si)]=drop
+        widths[to_int(si)]=jet(drop,t) axes[to_int(si)]=drift(drop,t)
+        si=si+1.0
+    }
     mut col := 0.0
     while col < w {
         mut rr := 0.0
@@ -87,7 +104,10 @@ while row < h {
         mut front := -10.0
         mut sample := 0.0
         while sample < samples {
-            let v := center+(h*0.5-row-(sample+0.5)/samples)*pitch
+            let v := vertical[to_int(sample)]
+            let d := distances[to_int(sample)]
+            let width := widths[to_int(sample)]
+            let jetX := axes[to_int(sample)]
             let u := (col-w*0.5+fract(0.5+sample*0.618034))*pitch
             let plume := exp(-3.0*abs(u-impact))*sat(v+0.54)
             let x := u+heat*plume*0.008*sin(53.0*v+11.0*t+sin(33.0*u-8.0*t))
@@ -221,9 +241,7 @@ while row < h {
                     b=bright*bright*bright*0.023+refl*0.054
                 }
             }
-            let d := hi(0.0,0.75-v/cs)
-            let jx := x-drift(d,t)
-            let width := jet(d,t)
+            let jx := x-jetX
             if abs(jx)<width {
                 let face := sqrt(1.0-sq(jx/width))
                 let zz := face*width
