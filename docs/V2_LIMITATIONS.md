@@ -1,0 +1,8 @@
+# Limits of the evidence
+
+* This is a kinematic visual model of a steady breakout. No pressure solve, chemistry, phase-change energy balance, physical viscosity solve, independent crust fragments or conservation guarantee. Travel time, cooling and stress use different approximations.
+* The projection represents one visible layer. Steep near-vertical edges can stretch, particularly around the vent and the rightmost small tears. Thin ridges can shimmer. Some repeated folds remain recognizable in the foreground. Sparse light sampling can miss small emitters. There is no general off-screen transport.
+* No target PNG was available. Review used geological footage, selected native images, real-time decoding, temporal differences and feature tracking. A person should judge continuous playback and photorealism on the destination display. These measurements cannot certify perceptual realism.
+* Measurements apply to the tested Intel Mac under shared load. Linux and other architectures were not run. The stock VM can execute small images but is impractical for production here. The offline numerical compiler has a restricted subset, platform libraries and separate sources. The full controller needs Kujo.
+* The renderer depends on fixed sampling, arithmetic and math library behavior. Cross-platform bit identity has not been established. Receipts are for trusted local directories. Corrupt receipt JSON can require removal of that receipt before retrying. Never run two controllers against the same output names.
+* Videos are lossy. Exact loop equality is evaluated before encoding. The smaller motion study is an earlier visual revision. Optional landscape and portrait videos are outside this batch.

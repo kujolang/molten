@@ -1,0 +1,47 @@
+// Supply the actual production provenance JSON after independent media checks.
+let base := "artifacts/v2/"
+let reports := base+"reports/"
+let provenance := parse_json(read_file(args()[0]))
+let checks := parse_json(read_file(reports+"production-verify.json"))
+let master := parse_json(read_file(reports+"master.json"))
+assert_equal(checks.summary.unique,300)
+assert_equal(checks.summary.endpoint.pixels,0)
+assert_equal(len(master.streams),1)
+let stream := master.streams[0]
+assert_equal(stream.nb_read_frames,"300")
+assert_equal(stream.duration,"10.000000")
+assert_equal(stream.width,1200)
+assert_equal(stream.height,1200)
+assert_equal(stream.avg_frame_rate,"30/1")
+mut media := []
+for group in ["videos","stills","diagnostics"] {
+    let dir := base+group+"/"
+    for item in sort(list_dir(dir)) {
+        if ends_with(item,".png") || ends_with(item,".mp4") {
+            let path := dir+item
+            media=push(media,{"path":path,"bytes":file_size(path),"sha256":sha256_file(path)})
+        }
+    }
+}
+let source := sha256_file("src/lava.kujo")
+let engine := sha256_file("artifacts/lava")
+let controller := sha256_file("molten.kujo")
+mut frames := []
+mut times := []
+mut i := 0
+while i<300 {
+    let p := base+"frames/animate-"+to_string(i)+".png"
+    let entry := parse_json(read_file(p+".json"))
+    assert_equal(entry.frame,i)
+    assert_equal(entry.path,p)
+    assert_equal(sha256_file(p),entry.sha256)
+    assert_equal(slice(split(entry.signature,":"),0,4),[source,engine,"reference",controller])
+    frames=push(frames,entry)
+    times=push(times,entry.us/1000000.0)
+    i=i+1
+}
+let ranked := sort(times)
+let stats := {"min":ranked[0],"median":(ranked[149]+ranked[150])*0.5,"mean":checks.summary.meanSeconds,"p95":ranked[284],"max":ranked[299]}
+let data := {"run":provenance,"kernel_sha256":engine,"source_sha256":source,"controller_sha256":controller,"frames":frames,"frameSeconds":stats,"media":media,"checks":checks.summary,"video":master,"order":read_file(reports+"video-order.log")}
+write_file_atomic(base+"manifest.json",to_json_pretty(data),true)
+print(to_json(stats),len(media),len(frames))
