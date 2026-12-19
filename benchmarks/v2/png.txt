@@ -1,0 +1,1 @@
+Pillow verified and decoded 300 unique RGB8 PNGs. Frame 189 PPM and endpoint each match exactly.

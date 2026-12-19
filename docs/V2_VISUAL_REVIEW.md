@@ -26,3 +26,7 @@ Frame 189 best separates the bright overhang, diagonal crease and broken lower c
 | 4 | Direct, bounce, shadow visibility, traversal samples, gather eligibility, invalid state |
 
 A black last tile is expected. Direction and compression are explanatory proxies. Gather eligibility shows where the search executes, not exact instruction counts. The clay ridges coincide with varying depth and occlusion. Bright fracture clusters correspond to aperture and bounce. The clean banks remain outside the velocity mask.
+
+## Distribution check
+
+The final contact sheet shows the largest breaks advancing down the center and into the lower right. The seven-frame seam strip follows 297 through 3. On master samples 298, 299, 0, 1, 36, 111, 189 and 225 the lip and foreground maintain their positions and exposure through the join. Native frame 189 retains the thin bright seams and rock pores. The phone encode softens some fine ridges. No conspicuous block boundaries appeared in the inspected samples. The two encodes matched their intended source frames more closely than either temporal neighbor at every tested timestamp. Perceptual evaluation used sampled images alongside the 900-frame real-time decode.

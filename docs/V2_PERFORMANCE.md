@@ -42,3 +42,7 @@ The instrumented frame matched the separately generated still. Of 21.816 elapsed
 ## Storage
 
 Seven f64 fields occupy 80,640,000 logical bytes at 1200 square. Geometric allocation growth, byte buffers and the runtime raise RSS above that number. The profile process peaked at 155,574,272 bytes. The 1920 and 2400 three-sample stills took 74.19 and 116.66 wall seconds with peak RSS of 274,812,928 and 534,528,000 bytes. The latter should be rendered serially. The selected kernel was 389,024 bytes plus platform libraries. The controller used a separate 44,885,296-byte Kujo executable. Neither is a freestanding 16 KiB package.
+
+## Final production run
+
+Four low-priority workers completed the 300-image batch in 1,238.75 seconds, or 4.129 seconds per delivered frame including scheduling. Within the batch individual frame jobs had 9.788 s minimum, 15.473 s median, 16.368 s mean, 26.681 s nearest-rank p95 and 33.380 s maximum. Jobs overlap. Total user CPU was 4,356.74 s and system CPU 136.60 s. The production time command reported 159,633,408 bytes peak RSS (152.24 MiB). Sampling the controller and its four workers starting during the run yielded a maximum summed RSS of 612,172 KiB (597.82 MiB) over 502 observations. Sampling can miss peaks and counts shared pages more than once. The figures include runtime costs. See production.jsonl, production.log and rss-kib.txt under benchmarks/v2. RSS columns are Unix time, observed process count, summed KiB and largest KiB.

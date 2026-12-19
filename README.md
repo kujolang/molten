@@ -45,6 +45,9 @@ Cameras include hero, macro, wide, crust, breakout and terrain. Override with `-
 
 ## Verify and measure
 
+Four workers completed 300 reference frames in 1,238.75 seconds on an Intel Mac. Peak reported process RSS was 152.24 MiB. All 1,440,000 pixels matched at the independent loop endpoint.
+
+
 ```sh
 kujo run --scheduler-no-timeout molten.kujo -- test
 kujo run --scheduler-no-timeout molten.kujo -- benchmark --quality reference --repetitions 3 --json
