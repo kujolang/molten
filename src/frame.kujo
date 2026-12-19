@@ -1,0 +1,349 @@
+// Camera looks down toward negative Z. The horizontal axis is world X.
+func hi(a,b) { if a > b { return a } return b }
+func lo(a,b) { if a < b { return a } return b }
+func sat(a) { return lo(1.0, hi(0.0,a)) }
+func sq(a) { return a*a }
+func radius(x,z) { return sqrt(x*x+z*z) }
+func fract(x) { return x-floor(x) }
+func mix(a,b,k) { return a+(b-a)*k }
+func smooth(x) { return x*x*(3.0-2.0*x) }
+func hash(x) { return fract(sin(x*12.9898+3.1)*43758.5453) }
+func noise(x,y) {
+    let i := floor(x)+317.0*floor(y)
+    let u := smooth(fract(x))
+    let v := smooth(fract(y))
+    return mix(mix(hash(i),hash(i+1.0),u),mix(hash(i+317.0),hash(i+318.0),u),v)
+}
+func cloud(x,y) {
+    return 0.54*noise(x,y)+0.26*noise(2.15*x,2.15*y)+0.14*noise(4.6*x,4.6*y)+0.06*noise(9.4*x,9.4*y)
+}
+func display(a) {
+    let q := a*(2.51*a+0.03)/(a*(2.43*a+0.59)+0.14)
+    if q < 0.0031308 { return 12.92*q }
+    return sat(1.055*pow(q,0.4166666666666667)-0.055)
+}
+func speed(d) { return sqrt(1.96+19.62*d) }
+func drift(d,t) {
+    let p := t-0.64049*(speed(d)-1.4)/9.81
+    return -0.22+0.72*(speed(d)-1.4)/9.81+0.022*sin(3.0*p)+0.009*sin(9.0*p+7.0*d)
+}
+func jet(d,t) {
+    let p := t-0.64049*(speed(d)-1.4)/9.81
+    return 0.115*sqrt(1.4/speed(d))*(1.0+0.09*sin(18.0*p)+0.047*sin(37.0*p+4.0*d)+0.035*sin(59.0*p))
+}
+func wave(x,z,t,impact) {
+    let r := radius(x-impact,z)
+    let b := radius(x,z)
+    let a := 31.0*r-16.0*t+1.5*sin(9.0*z+5.0*t)+0.8*sin(17.0*x-7.0*t)
+    let h := 0.024*sin(a)*exp(-2.1*r)+0.009*cos(24.0*(1.56-b)-13.0*t)*b
+    let boil := 0.008*sin(49.0*x+8.0*t)*cos(43.0*z-9.0*t)+0.004*cos(71.0*z+54.0*x+16.0*t)
+    return h+boil-0.063*exp(-180.0*r*r)+0.059*exp(-240.0*sq(r-0.144))+0.03*pow(b/0.79,8.0)
+}
+func digit(x,y) {
+    if abs(y)>0.5 { return 0.0 }
+    if abs(x)>1.95 { return 0.0 }
+    let a := fract(x+2.0)-0.5
+    if abs(a)>0.38 { return 0.0 }
+    if x < -1.0 { if a < -0.22 { return 1.0 } if abs(a+0.22-abs(y)*1.1)<0.11 { return 1.0 } return 0.0 }
+    if x < 1.0 { if y < -0.33 { return 1.0 } if a>0.21 { return 1.0 } if x>0.0 { if y>0.33 { return 1.0 } if y > -0.1 { return 0.0 } } if a < -0.21 { return 1.0 } return 0.0 }
+    if abs(y)>0.33 { return 1.0 } if abs(a)>0.21 { return 1.0 } return 0.0
+}
+let w := parse_float(args()[1])
+let h := parse_float(args()[2])
+let frame := parse_float(args()[3])
+let camera := parse_float(args()[4])
+let mode := parse_float(args()[5])
+let seed := parse_float(args()[6])
+let flags := to_int(parse_float(args()[7]))
+let samples := parse_float(args()[8])
+let exposure := parse_float(args()[9])
+let tau := 6.283185307179586
+let t := tau*frame/300.0
+let impact := drift(1.17,t)
+let power := 0.93+0.12*sin(18.0*t)+0.06*sin(7.0*t)
+mut scale := 1.0
+mut center := 0.0
+if camera > 0.5 { scale=0.54 center= -0.31 }
+if camera > 1.5 { scale=1.44 center=0.04 }
+let pitch := 2.0*scale/lo(w,h)
+let sn := 0.42
+let cs := sqrt(1.0-sn*sn)
+let smoke := to_float(bit_and(flags,1))
+let heat := to_float(bit_and(flags,2))*0.5
+let haze := to_float(bit_and(flags,4))*0.25
+let scatter := to_float(bit_and(flags,8))*0.125
+let dust := to_float(bit_and(flags,16))*0.0625
+mut red := []
+mut green := []
+mut blue := []
+mut depth := []
+mut row := 0.0
+while row < h {
+    mut col := 0.0
+    while col < w {
+        mut rr := 0.0
+        mut gg := 0.0
+        mut bb := 0.0
+        mut front := -10.0
+        mut sample := 0.0
+        while sample < samples {
+            let v := center+(h*0.5-row-(sample+0.5)/samples)*pitch
+            let u := (col-w*0.5+fract(0.5+sample*0.618034))*pitch
+            let plume := exp(-3.0*abs(u-impact))*sat(v+0.54)
+            let x := u+heat*plume*0.008*sin(53.0*v+11.0*t+sin(33.0*u-8.0*t))
+            let grain := hash(floor(x*930.0)+floor(v*930.0)*1777.0)
+            mut z := -3.0
+            mut mat := 0.0
+            mut nx := 0.0
+            mut ny := 0.0
+            mut nz := 1.0
+            mut temp := 0.0
+            mut velocity := 0.0
+            mut refl := 0.0
+            mut light := 0.0
+            mut cost := 1.0
+            mut r := 0.0
+            mut g := 0.0
+            mut b := 0.0
+            // Far columns, joints and a travelling crane rail.
+            let column := abs(fract((x+0.18)*2.36)-0.5)
+            let rail := abs(fract((v+0.12*x)*2.8)-0.5)
+            let far := 0.0013+0.005*noise(5.0*x,4.0*v)+0.009*exp(-35.0*column)+0.014*exp(-64.0*rail)
+            r=far*0.68 g=far*0.88 b=far*1.16
+            // Cylindrical body, retaining bands and projected annular lip.
+            let ax := abs(x)
+            if ax < 0.962 {
+                let outer := sqrt(0.962*0.962-x*x)
+                let level := (v+sn*outer)/cs
+                if level < -0.325 {
+                    mat=1.0 z=outer
+                    nx=x/0.962 nz=outer/0.962
+                }
+                let rimZ := (-0.325*cs-v)/sn
+                let rimR := radius(x,rimZ)
+                if rimR < 0.962 {
+                    z=rimZ mat=2.0 nx=0.0 ny=1.0 nz=0.0
+                    if rimR < 0.79 {
+                        z= -sqrt(sq(0.79)-x*x) mat=3.0
+                        nx= -x/0.79 ny=0.0 nz= -z/0.79
+                        mut pz := (-0.422*cs-v)/sn
+                        if radius(x,pz) < 0.85 {
+                            mut step := 0.0
+                            while step < 3.0 {
+                                let elevation := wave(x,pz,t,impact)
+                                pz=mix(pz,((-0.422+elevation)*cs-v)/sn,0.62)
+                                step=step+1.0
+                            }
+                            cost=4.0
+                            if radius(x,pz)<0.79 { mat=4.0 z=pz }
+                        }
+                    }
+                }
+            }
+            // Nozzle assembly and trunnions.
+            let dx := x+0.22
+            let ad := abs(dx)
+            if v > 0.47 {
+                mut ring := 0.27
+                if v > 0.82 { ring=0.43 }
+                if ad < ring {
+                    let barrel := sqrt(ring*ring-dx*dx)
+                    let elevation := (v+sn*barrel)/cs
+                    if elevation>0.735 {
+                        z=barrel mat=5.0 nx=dx/ring ny=0.0 nz=z/ring
+                    }
+                }
+                if ad<0.6 {
+                    if v>0.94 { if ad>0.37 { mat=6.0 z=0.08 nx=0.0 ny=0.0 nz=1.0 } }
+                }
+            }
+            if mat > 0.5 {
+                if abs(mat-4.0)>0.5 {
+                    let y := (v+sn*z)/cs
+                    let tex := cloud(x*16.0,(y+z*0.21)*17.0)
+                    let scar := noise(x*43.0,(y+z*0.04)*670.0)
+                    mut edge := 0.0
+                    mut occlusion := 1.0
+                    mut wear := (0.32+tex*0.9+grain*0.26+scar*0.24)
+                    if mat < 1.5 {
+                        let seam := abs(y+0.454)
+                        if y < -0.454 { wear=wear*0.56 }
+                        edge=exp(-200.0*seam)+1.5*exp(-240.0*abs(y+0.331))
+                        let rib := abs(fract(x*4.0+0.5)-0.5)
+                        if y < -0.46 {
+                            if rib < 0.09 { wear=wear*1.9 }
+                            edge=edge+exp(-110.0*abs(rib-0.09))
+                        }
+                        let bolt := radius((rib-0.43)*0.25,y+0.393)
+                        if bolt<0.026 { wear=0.2+6.0*hi(0.0,y+0.393) edge=exp(-460.0*abs(bolt-0.022)) }
+                        if digit(x/0.067,(y+0.565)/0.074)>0.5 { wear=2.6 edge=0.21 }
+                    }
+                    if abs(mat-2.0)<0.5 {
+                        let rad := radius(x,z)
+                        edge=1.1*exp(-200.0*abs(rad-0.795))+0.8*exp(-230.0*abs(rad-0.955))
+                        wear=wear*(0.66+0.17*sin(410.0*rad)+0.08*cos(710.0*rad))
+                        if abs(rad-0.89)<0.006 { wear=wear*0.24 }
+                    }
+                    if mat > 4.5 {
+                        let band := fract((y-0.735)*7.2)
+                        edge=1.7*exp(-36.0*band)+0.74*exp(-42.0*(1.0-band))
+                        if band>0.82 { wear=wear*0.34 }
+                        let fastener := radius(fract(dx*9.0+0.5)-0.5,band-0.44)
+                        if fastener<0.156 { wear=0.18 edge=exp(-48.0*abs(fastener-0.132)) }
+                    }
+                    let dotL := hi(0.0,(impact-x)*nx+(-0.12-y)*ny-z*nz)
+                    let dist := sq(x-impact)+sq(z)+sq(y+0.12)
+                    light=power*(0.019+dotL*0.53)/(0.13+dist)
+                    if mat>4.5 { light=light+0.26*power*exp(-5.0*(y-0.735)) }
+                    let streak := pow(hi(0.0,0.94*nz-0.34*nx+0.02*(tex-0.5)),34.0)
+                    refl=0.006+0.043*streak+0.024*pow(1.0-abs(nz),4.0)+0.051*edge
+                    let metal := wear*occlusion
+                    r=metal*(0.75*refl+light*(0.65+edge))
+                    g=metal*(0.94*refl+light*(0.17+edge*0.44))
+                    b=metal*(1.11*refl+light*0.038)
+                } else {
+                    let rad := radius(x,z)
+                    let dist := radius(x-impact,z)
+                    let ht := wave(x,z,t,impact)
+                    let sx := (wave(x+0.004,z,t,impact)-ht)*250.0
+                    let sz := (wave(x,z+0.004,t,impact)-ht)*250.0
+                    ny=1.0/sqrt(1.0+sx*sx+sz*sz) nx= -sx*ny nz= -sz*ny
+                    velocity=0.19*cos(31.0*dist-16.0*t)*exp(-2.1*dist)
+                    let swirl := 0.6*sin(12.0*z+3.0*t)+0.42*cos(13.0*x-4.0*t)
+                    let slag := cloud(8.0*x+swirl+0.34*cos(t),9.0*z+0.64*sin(2.0*t)+0.44*sin(29.0*x+2.0*t))
+                    let crust := smooth(sat((slag+0.48*rad-0.76-0.13*abs(sx))*9.0))
+                    temp=1980.0-238.0*rad-480.0*crust+158.0*exp(-12.0*dist)+92.0*ht+43.0*swirl
+                    let bright := exp((temp-1890.0)*0.0068)
+                    refl=pow(hi(0.0,ny*0.84+nz*0.54),28.0)*(1.0-crust)
+                    light=(0.74+0.37*nz+0.12*grain+0.2*power)
+                    r=bright*light*2.44+refl*0.65
+                    g=bright*bright*light*0.34+refl*0.19
+                    b=bright*bright*bright*0.023+refl*0.054
+                }
+            }
+            let d := hi(0.0,0.75-v/cs)
+            let jx := x-drift(d,t)
+            let width := jet(d,t)
+            if abs(jx)<width {
+                let face := sqrt(1.0-sq(jx/width))
+                let zz := face*width
+                if v+sn*zz > -0.46*cs {
+                    if v+sn*zz < 0.78*cs {
+                        if zz > z {
+                            mat=7.0 z=zz nx=jx/width ny=0.0 nz=face
+                            let travel := t-0.62831853*(speed(d)-1.4)/9.81
+                            let knot := 0.22*sin(19.0*travel)+0.11*sin(31.0*travel+nx*4.0)
+                            let ribbon := noise(12.0*nx+knot*7.0,3.0*cos(travel*11.0)+4.0*d)
+                            temp=1870.0+180.0*face+100.0*ribbon-48.0*d+60.0*knot
+                            let energy := exp((temp-2010.0)*0.009)
+                            r=2.8*energy g=0.86*energy*energy b=0.19*energy*energy*energy
+                            velocity=speed(d)
+                        }
+                    }
+                }
+            }
+            mut vapor := 0.0
+            if z < 0.12 {
+                let wind := 0.58*sin(4.0*v-2.0*t)+0.26*sin(9.0*x+3.0*t)
+                let mist := cloud(x*3.4+wind+0.32*cos(t),v*2.8+sin(t)*1.2+0.33*wind)
+                vapor=smoke*sq(mist)*sat(v+0.53)*(0.29+0.58*plume)
+                let air := haze*0.006*sat(-z)+vapor*0.14
+                r=r*(1.0-vapor)+air*0.91 g=g*(1.0-vapor)+air*0.87 b=b*(1.0-vapor)+air
+            }
+            let glow := scatter*power*(0.31*exp(-8.4*abs(jx))*sat(6.0*(0.8-v))+0.75*exp(-5.8*radius(x-impact,v+0.38)))*sat(1.0-z*1.35)
+            r=r+glow g=g+glow*0.255 b=b+glow*0.039
+            if mode>0.5 {
+                r=0.0 g=0.0 b=0.0
+                if mode<1.5 { r=0.5+0.5*nx g=0.5+0.5*ny b=0.5+0.5*nz }
+                else if mode<2.5 { r=(z+3.0)*0.21 g=r b=r }
+                else if mode<3.5 { r=hash(mat) g=hash(mat+9.0) b=hash(mat+16.0) }
+                else if mode<4.5 { r=temp*0.0005 g=sat((temp-1600.0)*0.002) }
+                else if mode<5.5 { r=hi(0.0,velocity) b=hi(0.0,-velocity) }
+                else if mode<6.5 { r=0.0 }
+                else if mode<7.5 { r=exp((temp-1900.0)*0.008) }
+                else if mode<8.5 { r=light g=light b=light }
+                else if mode<9.5 { r=refl g=refl b=refl }
+                else if mode<10.5 { r=vapor g=vapor b=vapor }
+                else if mode<11.5 { g=cost*0.17 }
+                else { b=samples*0.2 }
+            }
+            rr=rr+r gg=gg+g bb=bb+b front=hi(front,z)
+            sample=sample+1.0
+        }
+        red=push(red,rr/samples)
+        green=push(green,gg/samples)
+        blue=push(blue,bb/samples)
+        depth=push(depth,front)
+        col=col+1.0
+    }
+    row=row+1.0
+}
+// Particle pass
+// Transfer
+mut raw := bytes([])
+mut p := 0.0
+while p<w*h {
+    if p%w<0.5 { raw=concat(raw,bytes([0])) }
+    let index := to_int(p)
+    raw=concat(raw,bytes([to_int(255.0*display(red[index]*exposure)+0.5),to_int(255.0*display(green[index]*exposure)+0.5),to_int(255.0*display(blue[index]*exposure)+0.5)]))
+    p=p+1.0
+}
+// PNG, one IDAT with stored DEFLATE blocks
+mut table := []
+mut k := 0.0
+while k<256.0 {
+    mut entry := to_int(k)
+    mut j := 0.0
+    while j<8.0 {
+        if to_float(bit_and(entry,1))>0.5 { entry=bit_xor(bit_shr(entry,1),3988292384) }
+        else { entry=bit_shr(entry,1) }
+        j=j+1.0
+    }
+    table=push(table,to_float(entry))
+    k=k+1.0
+}
+mut out := bytes([])
+out=concat(out,bytes([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,bit_shr(to_int(w),8),bit_and(to_int(w),255),0,0,bit_shr(to_int(h),8),bit_and(to_int(h),255),8,2,0,0,0]))
+mut chunk := 0.0
+mut offset := 12.0
+while chunk<2.0 {
+    if chunk>0.5 {
+        let length := to_float(len(raw))
+        let count := to_int(6.0+length+5.0*floor((length+65534.0)/65535.0))
+        offset=to_float(len(out))+4.0
+        out=concat(out,bytes([bit_shr(count,24),bit_and(bit_shr(count,16),255),bit_and(bit_shr(count,8),255),bit_and(count,255),73,68,65,84,120,1]))
+        mut a := 1.0
+        mut sum := 0.0
+        mut pos := 0.0
+        while pos<length {
+            let n := lo(65535.0,length-pos)
+            let rev := to_int(65535.0-n)
+            mut last := 0
+            if pos+n>=length { last=1 }
+            out=concat(out,bytes([last,bit_and(to_int(n),255),bit_shr(to_int(n),8),bit_and(rev,255),bit_shr(rev,8)]))
+            let endPos := pos+n
+            while pos<endPos {
+                let octet := raw[to_int(pos)]
+                a=a+to_float(octet)
+                if a>=65521.0 { a=a-65521.0 }
+                sum=sum+a
+                if sum>=65521.0 { sum=sum-65521.0 }
+                out=concat(out,bytes([octet]))
+                pos=pos+1.0
+            }
+        }
+        out=concat(out,bytes([bit_shr(to_int(sum),8),bit_and(to_int(sum),255),bit_shr(to_int(a),8),bit_and(to_int(a),255)]))
+    }
+    mut crc := 4294967295
+    let stop := to_float(len(out))
+    while offset<stop {
+        let slot := bit_and(bit_xor(crc,out[to_int(offset)]),255)
+        crc=bit_xor(bit_shr(crc,8),to_int(table[slot]))
+        offset=offset+1.0
+    }
+    crc=bit_xor(crc,4294967295)
+    out=concat(out,bytes([bit_shr(crc,24),bit_and(bit_shr(crc,16),255),bit_and(bit_shr(crc,8),255),bit_and(crc,255)]))
+    chunk=chunk+1.0
+}
+out=concat(out,bytes([0,0,0,0,73,69,78,68,174,66,96,130]))
+write_binary_file(args()[0],out)

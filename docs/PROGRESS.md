@@ -1,0 +1,1 @@
+Inventory and scalar baseline recorded. The stock loop took 4.56 s on the VM. The isolated AOT experiment produced the same printed sum in 0.01 s. This is a scalar probe only. Compiler collection fixture matches VM byte for byte.
