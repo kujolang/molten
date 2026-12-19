@@ -32,18 +32,24 @@ func renderJob(job) {
 let av := args()
 if len(av)<1 { fail("preview | render | animate | benchmark | diagnostics | verify-loop | test") }
 let cmd := av[0]
+if cmd=="legacy" {
+    let old := spawn_process(["kujo","run","--scheduler-no-timeout","legacy.kujo","--",...slice(av,1,len(av))],{"timeout_ms":3600000})
+    print(old.stdout)
+    if !old.success { print(old.stderr) exit(1) }
+    exit(0)
+}
 if cmd=="test" {
-    let result := spawn_process(["kujo","run","--scheduler-no-timeout","tests/run.kujo"],{"timeout_ms":180000})
+    let result := spawn_process(["kujo","run","--scheduler-no-timeout","tests/lava.kujo"],{"timeout_ms":180000})
     print(result.stdout)
     if !result.success { print(result.stderr) exit(1) }
     exit(0)
 }
-mut options := {"--name":"","--quality":"reference","--width":"0","--height":"0","--frame":"0","--fps":"30","--duration":"10","--time":"-1","--start":"0","--end":"-1","--frames":"0","--camera":"hero","--seed":"42","--samples":"0","--workers":"1","--memory":"768","--output":"artifacts/frames","--format":"png","--repetitions":"3","--exposure":"1","--mode":"0"}
+mut options := {"--name":"","--quality":"reference","--width":"0","--height":"0","--frame":"0","--fps":"30","--duration":"10","--time":"-1","--start":"0","--end":"-1","--frames":"0","--camera":"hero","--seed":"42","--samples":"0","--workers":"1","--memory":"768","--output":"artifacts/v2/frames","--format":"png","--repetitions":"3","--exposure":"1","--mode":"0"}
 if cmd=="preview" { options["--quality"]="preview" }
 mut flags := 31
 mut resume := false
 mut json := false
-let bits := {"--no-smoke":1,"--no-heat":2,"--no-haze":4,"--no-scattering":8,"--no-dust":16}
+let bits := {"--no-bloom":1,"--no-dither":2,"--no-bounce":4,"--no-shadows":8,"--no-aa":16}
 mut i := 1
 while i<len(av) {
     let key := av[i]
@@ -68,8 +74,8 @@ while i<len(av) {
     }
     i=i+1
 }
-let sizes := {"micro":128,"preview":300,"development":600,"reference":1200,"high":1920,"ultra":2400}
-let cams := {"hero":0,"macro":1,"wide":2}
+let sizes := {"micro":128,"preview":300,"motion":480,"development":600,"reference":1200,"high":1920,"ultra":2400}
+let cams := {"hero":0,"macro":1,"wide":2,"crust":3,"breakout":4,"terrain":5}
 let quality := options["--quality"]
 if has_key(sizes,quality)==0 { fail("unknown quality") }
 if has_key(cams,options["--camera"])==0 { fail("unknown camera") }
@@ -85,10 +91,11 @@ if samples==0 {
     if sizes[quality]>=1200 { samples=2 }
     if sizes[quality]>=1920 { samples=3 }
 }
+if width<2 || height<2 { fail("minimum side is 2") }
 if samples<1 || samples>16 { fail("samples 1..16") }
 let workers := parse_int(options["--workers"])
 if workers<1 || workers>8 { fail("workers 1..8") }
-if (20+width*height*70/1048576)*workers>parse_int(options["--memory"]) { fail("exceeds memory budget in MiB") }
+if (20+width*height*94/1048576)*workers>parse_int(options["--memory"]) { fail("exceeds memory budget in MiB") }
 let fps := parse_int(options["--fps"])
 let duration := parse_float(options["--duration"])
 if fps<1 || fps>240 || duration<=0.0 || duration>3600.0 { fail("invalid timing") }
@@ -101,36 +108,39 @@ let filename := options["--name"]
 if contains(filename,"/")==1 || contains(filename,"\\")==1 || filename=="." || filename==".." { fail("name must be a basename") }
 if filename!="" && cmd!="render" && cmd!="preview" { fail("name is only for a single image") }
 let dir := options["--output"]
+if !file_exists("artifacts") { create_dir("artifacts") }
+if !file_exists("artifacts/v2") { create_dir("artifacts/v2") }
 if !file_exists(dir) { create_dir(dir) }
 let cancel := dir+"/CANCEL"
 mut first := parse_int(options["--frame"])
 let timestamp := parse_float(options["--time"])
 mut last := first
 mut mode := parse_int(options["--mode"])
-if mode<0 || mode>12 { fail("mode 0..12") }
+if mode<0 || mode>24 { fail("mode 0..24") }
 if cmd=="animate" {
     first=parse_int(options["--start"])
     last=parse_int(options["--end"])
     if last<0 { last=to_int(duration*fps)-1 }
     let count := parse_int(options["--frames"])
     if count>0 { last=first+count-1 }
-} else if cmd=="diagnostics" { first=1 last=12 }
+} else if cmd=="diagnostics" { first=1 last=24 }
 else if cmd=="benchmark" { first=0 last=parse_int(options["--repetitions"])-1 }
 else if cmd=="verify-loop" { first=0 last=1 }
 else if cmd!="render" && cmd!="preview" { fail("unknown command "+cmd) }
 if first<0 || last<first || last>1000000 { fail("invalid frame range") }
-let sourceHash := sha256_file("src/frame.kujo")
-mut engine := ["kujo","run","--scheduler-no-timeout","src/frame.kujo","--"]
+let sourceHash := sha256_file("src/lava.kujo")
+mut engine := ["kujo","run","--scheduler-no-timeout","src/lava.kujo","--"]
 mut revision := sourceHash+":vm"
-if file_exists("artifacts/frame") {
-    if file_exists("artifacts/frame.source") {
-        if read_file("artifacts/frame.source")!=sourceHash { fail("stale executable, run kujo run build.kujo") }
+if file_exists("artifacts/lava") {
+    if file_exists("artifacts/lava.source") {
+        if read_file("artifacts/lava.source")!=sourceHash { fail("stale executable, run kujo run build.kujo") }
     }
-    engine=["artifacts/frame"]
-    revision=sourceHash+":"+sha256_file("artifacts/frame")
+    engine=["artifacts/lava"]
+    revision=sourceHash+":"+sha256_file("artifacts/lava")
 }
 mut n := first
 let started := time_us()
+revision=revision+":"+quality+":"+sha256_file("molten.kujo")
 while n<=last {
     if file_exists(cancel) { fail("cancelled") }
     mut jobs := []
@@ -143,7 +153,7 @@ while n<=last {
         let params := [to_string(width),to_string(height),to_string(seconds*300.0/duration),to_string(camera),to_string(mode),to_string(seed),to_string(flags),to_string(samples),to_string(exposure)]
         mut path := dir+"/"+cmd+"-"+to_string(n)+"."+fmt
         if filename!="" { path=dir+"/"+filename+"."+fmt }
-        jobs=push(jobs,{"engine":engine,"path":path,"params":params,"frame":n,"seconds":seconds,"resume":resume,"cancel":cancel,"signature":revision+":"+to_json(params)})
+        jobs=push(jobs,{"engine":engine,"path":path,"params":params,"frame":n,"seconds":seconds,"resume":resume,"cancel":cancel,"signature":revision+":"+to_string(n)+":"+to_string(seconds)+":"+to_json(params)})
         n=n+1
     }
     let receipts := promise_wait(parallel_map(jobs,renderJob,workers))

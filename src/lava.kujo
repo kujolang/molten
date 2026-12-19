@@ -36,14 +36,14 @@ func carried(x,phase,n) {
 }
 func travel(s,u) { return (20.0*s+13.5*s*s)*(1.0+0.043*u*u+0.088*sq(u*u)) }
 func speed(s,u) { return 1.0/((20.0+27.0*s)*(1.0+0.043*u*u+0.088*sq(u*u))) }
-func center(s) { return 0.069*sin(5.6*s-0.5)+0.043*cos(3.7*s+0.6)+0.045*sin(2.3*s)-0.041 }
-func span(s) { return 0.263+0.148*ease(s*1.8)+0.042*sin(6.1*s)+0.033*sin(11.0*s-0.31) }
+func center(s) { return 0.077*sin(5.6*s-0.5)+0.043*cos(3.7*s+0.6)+0.045*sin(2.3*s)-0.041 }
+func span(s) { return 0.254+0.141*ease(s*1.8)+0.042*sin(6.1*s)+0.033*sin(11.0*s-0.31) }
 func cooling(age) { return 640.0+816.0*exp(-0.305*sqrt(hi(0.0,age))) }
 func radiance(age,gap,grain) {
     let surface := cooling(age)+134.0*(grain-0.55)
     let fresh := 1410.0-65.0*grain-24.0*sqrt(age)
     let inside := mix(surface,hi(fresh,surface),gap)
-    return exp(0.0118*(inside-1297.0))
+    return exp(0.0126*(inside-1290.0))
 }
 func fold(p) {
     let f := fract(p)
@@ -151,7 +151,7 @@ while col<w {
             stress=compression*(1.0-wave)+0.24*drag+0.31*abs(threads-fibers)
             let rim := ease((1.0-border)*6.0)
             let rolls := (0.019+0.029*mound)*wave+0.006*wrinkle
-            elevation=0.029+0.038*sqrt(rim)+0.024*(1.0-drag)+0.061*(mound-0.5)+0.021*(warp-0.5)
+            elevation=0.027+0.035*sqrt(rim)+0.024*(1.0-drag)+0.061*(mound-0.5)+0.021*(warp-0.5)
             elevation=elevation+compression*rolls+0.004*threads+0.0015*fibers+(0.001+compression*0.003)*(detail-0.5)+0.0012*(fines-0.5)
             forward=compression*(0.014*wave+0.003*wrinkle)
             // Drag and differential cooling localise failure along compressed lips
@@ -199,8 +199,8 @@ while col<w {
             let pores := fb(x*237.0+origin,z*237.0)
             let rubble := (0.054*block+0.021*fracture-0.031*nearest)*sqrt(fracture)
             elevation=0.026+0.017*bank+0.077*cliff+0.126*(broad-0.5)+0.018*(grit-0.5)+0.004*(pores-0.5)
-            elevation=elevation+mix(rubble-0.026,0.025*lavaRock,old)
-            elevation=mix(0.02,hi(0.008,elevation),ease((border-1.0)*6.1)+cliff*(1.0-ease((border-1.0)*6.1)))
+            elevation=elevation+mix(rubble-0.026,0.022*lavaRock,old)
+            elevation=mix(0.043,hi(0.012,elevation),ease((border-1.0)*6.1)+cliff*(1.0-ease((border-1.0)*6.1)))
             if gate<=0.0 { material=2.0 elevation=elevation+0.046+0.01*grit forward=0.039+0.017*broad }
             grain=0.57*pores+0.43*grit
             stress=1.0-fracture
@@ -322,7 +322,7 @@ while p<w*h {
         ao=ao+sat(-(west+east+north+south)*0.29/delta)/step*sqrt(step)
         step=step*2.17
     }
-    let shadow := 1.0-0.82*ease((horizon-0.53)*1.33)
+    let shadow := 1.0-to_float(bit_and(flags,8))*0.1025*ease((horizon-0.53)*1.33)
     let occlusion := exp(-1.12*ao)
     let sun := hi(0.0, -nx*0.79+ny*0.55+nz*0.24)
     mut red := (0.095+0.34*sun*shadow)*occlusion
@@ -336,7 +336,7 @@ while p<w*h {
     let zw := depth-dist+shiftZ
     let yw := eye-sy*depth
     let ash := noise(xw*43.0+31.0*yw,zw*51.0-62.0*yw)
-    let glass := mix(0.13+0.68*ash,0.77-0.31*crust,live)
+    let glass := mix(0.13+0.68*ash,0.84-0.31*crust,live)
     let rough := sat(0.76-0.48*glass+0.23*(grain-0.5)+0.08*stress)
     let ray := 1.0/sqrt(1.0+sx*sx+sy*sy)
     let nv := sat((-nx*sx+ny*sy-nz)*ray)
@@ -352,16 +352,18 @@ while p<w*h {
     let masking := nv/(nv*(1.0-0.5*rough)+0.5*rough)
     let spec := (0.23*softbox*(1.0-rough)+0.19*ggx*masking*sun*shadow)*fresnel
     let diffuse := (0.007+0.028*sq(grain)+0.008*ash*(1.0-live))*(0.36*sky+1.26*sun*shadow)
-    let reflected := (diffuse*1.73+spec*1.38)*(0.22+0.78*occlusion)
+    let reflected := (diffuse*1.69+spec*1.69)*(0.22+0.78*occlusion)
     if mode<24.5 {
         if abs(mode-1.0)>0.5 {
-            red=0.72*reflected+0.0033
-            green=0.86*reflected+0.0038
-            blue=reflected+0.0046
+            red=0.72*reflected+0.0023
+            green=0.86*reflected+0.0026
+            blue=reflected+0.0034
         }
     }
     // Film
-    let energy := energies[idx]
+    let aa := to_float(bit_and(flags,16))*0.0075
+    let localEnergy := energies[to_int(p-lo(ix,1.0))]+energies[to_int(p+lo(w-1.0-ix,1.0))]+energies[to_int(p-w*lo(iy,1.0))]+energies[to_int(p+w*lo(h-1.0-iy,1.0))]
+    let energy := mix(energies[idx],localEnergy*0.25,aa*4.0)
     let hot := sat((kelvin+gap*(1435.0-kelvin)-970.0)*0.00205)
     // Trace eight projected directions, accumulating local irradiance and retaining
     // the highest intervening elevation seen along each ray.
@@ -398,8 +400,8 @@ while p<w*h {
         }
         rayNo=rayNo+1.0
     }
-    bounce=bounce*(0.065+0.08*fresnel)*(0.54+0.46*occlusion)
-    haze=haze*0.0019*to_float(bit_and(flags,1))
+    bounce=bounce*to_float(bit_and(flags,4))*0.25*(0.083+0.097*fresnel)*(0.54+0.46*occlusion)
+    haze=haze*0.0028*to_float(bit_and(flags,1))
     if mode<0.5 {
         red=red+bounce+haze
         green=green+bounce*0.145+haze*0.32
@@ -407,15 +409,44 @@ while p<w*h {
     }
     if mode<0.5 {
         red=red+energy*2.1
-        green=green+energy*(0.034+0.24*sq(hot))
-        blue=blue+energy*(0.002+0.023*sq(sq(hot)))
+        green=green+energy*(0.028+0.20*sq(hot))
+        blue=blue+energy*(0.002+0.015*sq(sq(hot)))
     }
     if abs(mode-3.0)<0.5 {
         red=red+energy*2.1
-        green=green+energy*(0.034+0.24*sq(hot))
-        blue=blue+energy*(0.002+0.023*sq(sq(hot)))
+        green=green+energy*(0.028+0.20*sq(hot))
+        blue=blue+energy*(0.002+0.015*sq(sq(hot)))
     }
-    raw=concat(raw,bytes([to_int(255.0*display(red*exposure)+0.5),to_int(255.0*display(green*exposure)+0.5),to_int(255.0*display(blue*exposure)+0.5)]))
+    // Debug
+    if mode>3.5 {
+        let station := 0.835-0.585*xw-0.811*zw
+        let cross := (0.811*xw-0.585*zw-center(station))/span(station)
+        let flow := live*speed(hi(0.0,station),cross)
+        red=0.0 green=0.0 blue=0.0
+        if mode<4.5 { red=nx*0.5+0.5 green=ny*0.5+0.5 blue=nz*0.5+0.5 }
+        else if mode<5.5 { red=sat((dist+size-depth)/(2.0*size)) green=red blue=red }
+        else if mode<6.5 { red=live green=sat(material-1.0) blue=sat(1.0-material) }
+        else if mode<7.5 { red=kelvin*0.0006 green=hot blue=gap }
+        else if mode<8.5 { red=energy green=energy*hot }
+        else if mode<9.5 { green=age*0.03 }
+        else if mode<10.5 { blue=flow*16.0 }
+        else if mode<11.5 { red=live*(0.5+0.46*cos(5.6*station)) green=live*0.7 }
+        else if mode<12.5 { red=live*ease((station-0.31)*1.65) }
+        else if mode<13.5 { red=stress*live blue=abs(cross)*live*0.4 }
+        else if mode<14.5 { green=skin*50.0 }
+        else if mode<15.5 { red=gap*live }
+        else if mode<16.5 { green=hi(yw,0.0)*4.0 }
+        else if mode<17.5 { red=occlusion green=red blue=red }
+        else if mode<18.5 { blue=spec*19.0 green=spec*13.0 }
+        else if mode<19.5 { red=sun*shadow green=red blue=red }
+        else if mode<20.5 { red=bounce*6.0 green=bounce }
+        else if mode<21.5 { red=shadow green=red blue=red }
+        else if mode<22.5 { blue=samples*0.25 }
+        else if mode<23.5 { green=0.04 if ix>=low[to_int(iy)] { if ix<=high[to_int(iy)] { green=0.68 } } }
+        else { if depth<=0.0 { red=1.0 } if kelvin>1700.0 { green=1.0 } if age<0.0 { blue=1.0 } }
+    }
+    let dither := (hash(p)-0.5)*0.36*to_float(bit_and(flags,2))
+    raw=concat(raw,bytes([to_int(255.0*display(red*exposure)+0.5+dither),to_int(255.0*display(green*exposure)+0.5+dither),to_int(255.0*display(blue*exposure)+0.5+dither)]))
     p=p+1.0
 }
 if ppm>0.5 { write_binary_file(args()[0],raw) } else {
