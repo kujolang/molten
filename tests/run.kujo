@@ -33,7 +33,7 @@ write_file_atomic(p+".part","interrupted",true)
 let retry := run(base)
 assert_equal(sha256_file(p),golden)
 let loopCheck := run(["kujo","run","molten.kujo","--","verify-loop","--quality","micro","--output",root])
-for bad in [["--width","-1"],["--workers","0"],["--mode","13"],["--memory","1"],["--format","jpg"],["--bogus"]] {
+for bad in [["--width","-1"],["--workers","0"],["--mode","13"],["--memory","1"],["--format","jpg"],["--bogus"],["--time","NaN"],["--exposure","inf"],["--samples","0"],["--quality","unknown"]] {
     let result := spawn_process([...base,...bad])
     assert_equal(result.success,false)
 }

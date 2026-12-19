@@ -38,7 +38,7 @@ if cmd=="test" {
     if !result.success { print(result.stderr) exit(1) }
     exit(0)
 }
-mut options := {"--quality":"reference","--width":"0","--height":"0","--frame":"0","--fps":"30","--duration":"10","--time":"-1","--start":"0","--end":"-1","--frames":"0","--camera":"hero","--seed":"42","--samples":"0","--workers":"1","--memory":"768","--output":"artifacts/frames","--format":"png","--repetitions":"3","--exposure":"1","--mode":"0"}
+mut options := {"--name":"","--quality":"reference","--width":"0","--height":"0","--frame":"0","--fps":"30","--duration":"10","--time":"-1","--start":"0","--end":"-1","--frames":"0","--camera":"hero","--seed":"42","--samples":"0","--workers":"1","--memory":"768","--output":"artifacts/frames","--format":"png","--repetitions":"3","--exposure":"1","--mode":"0"}
 if cmd=="preview" { options["--quality"]="preview" }
 mut flags := 31
 mut resume := false
@@ -57,7 +57,13 @@ while i<len(av) {
         if key=="--width" || key=="--height" || key=="--samples" || key=="--frames" || key=="--repetitions" {
             if parse_int(av[i])<1 { fail("expected positive "+key) }
         }
-        if key=="--time" { if parse_float(av[i])<0.0 { fail("negative timestamp") } }
+        if key=="--time" || key=="--duration" || key=="--exposure" {
+            let numeric := parse_float(av[i])
+            if !(numeric>=0.0 && numeric<=1000000.0) { fail("invalid "+key) }
+        }
+        if key=="--end" || key=="--start" || key=="--frame" {
+            if parse_int(av[i])<0 { fail("invalid "+key) }
+        }
         options[key]=av[i]
     }
     i=i+1
@@ -91,6 +97,9 @@ let exposure := parse_float(options["--exposure"])
 if exposure<=0.0 || exposure>10.0 { fail("exposure must be in (0,10]") }
 let fmt := options["--format"]
 if fmt=="ppm" { flags=flags+32 } else if fmt!="png" { fail("format png or ppm") }
+let filename := options["--name"]
+if contains(filename,"/")==1 || contains(filename,"\\")==1 || filename=="." || filename==".." { fail("name must be a basename") }
+if filename!="" && cmd!="render" && cmd!="preview" { fail("name is only for a single image") }
 let dir := options["--output"]
 if !file_exists(dir) { create_dir(dir) }
 let cancel := dir+"/CANCEL"
@@ -132,7 +141,8 @@ while n<=last {
         if cmd=="verify-loop" { seconds=duration*n }
         if timestamp>=0.0 && cmd=="render" { seconds=timestamp }
         let params := [to_string(width),to_string(height),to_string(seconds*300.0/duration),to_string(camera),to_string(mode),to_string(seed),to_string(flags),to_string(samples),to_string(exposure)]
-        let path := dir+"/"+cmd+"-"+to_string(n)+"."+fmt
+        mut path := dir+"/"+cmd+"-"+to_string(n)+"."+fmt
+        if filename!="" { path=dir+"/"+filename+"."+fmt }
         jobs=push(jobs,{"engine":engine,"path":path,"params":params,"frame":n,"seconds":seconds,"resume":resume,"cancel":cancel,"signature":revision+":"+to_json(params)})
         n=n+1
     }

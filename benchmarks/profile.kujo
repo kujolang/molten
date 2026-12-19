@@ -1,0 +1,7 @@
+// Insert monotonic timestamps at pass boundaries. Pixel equations are unchanged.
+mut code := read_file("src/frame.kujo")
+for marker in ["let w := parse_float","mut row := 0.0","// Particle pass","// Transfer","// PNG, one","write_binary_file(args()[0],out)"] {
+    code=replace(code,marker,"print(to_float(time_us()))\n"+marker)
+}
+code=code+"\nprint(to_float(time_us()))\n"
+write_file_atomic("artifacts/profile.kujo",code,true)

@@ -1,0 +1,27 @@
+// Verify identity, order, timing, configuration and content from production receipts.
+let dir := "artifacts/frames/"
+let source := sha256_file("src/frame.kujo")
+let binary := sha256_file("artifacts/frame")
+mut seen := {}
+mut i := 0
+mut frames := []
+while i<300 {
+    let p := dir+"animate-"+to_string(i)+".png"
+    let rec := parse_json(read_file(p+".json"))
+    assert_equal(rec["path"],p)
+    assert_equal(rec["frame"],i)
+    assert_equal(abs(rec["seconds"]-i/30.0)<0.000000001,true)
+    let params := rec["params"]
+    assert_equal(abs(parse_float(params[2])-i)<0.000000001,true)
+    assert_equal(params,["1200","1200",params[2],"0","0","42","31","2","1"])
+    assert_equal(rec["signature"],source+":"+binary+":"+to_json(params))
+    let digest := sha256_file(p)
+    assert_equal(digest,rec["sha256"])
+    assert_equal(file_size(p),rec["bytes"])
+    assert_equal(has_key(seen,digest),0)
+    seen[digest]=true
+    frames=push(frames,rec)
+    i=i+1
+}
+assert_equal(sha256_file(dir+"animate-0.png"),sha256_file("artifacts/stills/endpoint.png"))
+print("verified 300 unique frames, timing, hashes, settings and endpoint")

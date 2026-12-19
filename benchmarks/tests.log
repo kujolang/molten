@@ -1,4 +1,5 @@
 numerical grid 301 max wave residual 0.0000000000000005204170427930421
+ray checks 257 age checks 5200 max age residual 0
 
 golden, PNG framing, worker parity, resume, retry, loop and invalid CLI passed
 

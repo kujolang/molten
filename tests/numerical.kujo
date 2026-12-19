@@ -50,3 +50,35 @@ while i<301 {
     i=i+1
 }
 print("numerical grid",i,"max wave residual",residual)
+// Compare column rejection to a brute discriminant. Tangent rays are zero-area.
+mut hits := 0
+mut ray := -128
+while ray<=128 {
+    let u := ray/100.0
+    let disc := sq(0.962)-sq(u)
+    assert_equal(abs(u)<0.962,disc>0.0)
+    if disc>0.0 {
+        let front := sqrt(disc)
+        near(radius(u,front),0.962)
+        if !(front>0.0 && -front<0.0) { exit(1) }
+        hits=hits+1
+    }
+    ray=ray+1
+}
+near(sqrt(sq(0.962)-sq(0.962)),0.0)
+assert_equal(hits,193)
+mut j := 0
+mut maxDrift := 0.0
+while j<5200 {
+    let key := j+42.0*8191.0
+    let birth := hash(key)*10.0
+    let age := 10.0*fract(-birth*0.1)
+    let future := 10.0*fract((10.0-birth)*0.1)
+    maxDrift=hi(maxDrift,abs(age-future))
+    near(age,future)
+    let lifetime := 0.21+0.55*hash(key+0.21)
+    let launch := 2020.0-85.0*hash(key+0.58)
+    if !(launch-680.0*0.5<launch && lifetime<10.0) { exit(1) }
+    j=j+1
+}
+print("ray checks",257,"age checks",j,"max age residual",maxDrift)

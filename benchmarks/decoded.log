@@ -1,0 +1,8 @@
+compare/full.ppm {'changed': 0, 'mae': 0.0, 'max': 0}
+compare/regenerated.png {'changed': 0, 'mae': 0.0, 'max': 0}
+stills/endpoint.png {'changed': 0, 'mae': 0.0, 'max': 0}
+299 {'changed': 1058544, 'mae': 2.177017361111111, 'max': 219}
+0 {'changed': 1077540, 'mae': 2.2393506944444446, 'max': 219}
+1 {'changed': 1080487, 'mae': 2.255843287037037, 'max': 212}
+2 {'changed': 1055092, 'mae': 2.1953594907407408, 'max': 211}
+{'count': 300, 'unique': 300, 'rgb_endpoint_differences': 0, 'seam': 2.2393506944444446, 'local_deltas': [2.0869358796296296, 2.177017361111111, 2.2393506944444446, 2.255843287037037, 2.1953594907407408], 'min_median_max': [1.5241476851851852, 1.9019587962962963, 2.285708101851852], 'seconds_min_median_mean_p95_max': [2.746138, 4.4888555, 4.597816333333333, 5.538438, 6.451214]}

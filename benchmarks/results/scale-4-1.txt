@@ -1,0 +1,27 @@
+artifacts/scale4/animate-0.png 158570
+artifacts/scale4/animate-1.png 156326
+artifacts/scale4/animate-2.png 156323
+artifacts/scale4/animate-3.png 156323
+artifacts/scale4/animate-4.png 150196
+artifacts/scale4/animate-5.png 150198
+artifacts/scale4/animate-6.png 150198
+artifacts/scale4/animate-7.png 152233
+elapsed us 458020
+        0.48 real         1.10 user         0.09 sys
+             7974912  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               21265  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                  81  voluntary context switches
+                 514  involuntary context switches
+           240959060  instructions retired
+           171775725  cycles elapsed
+             4145152  peak memory footprint

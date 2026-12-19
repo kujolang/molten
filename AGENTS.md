@@ -1,0 +1,1 @@
+Keep the application and all visual computation in Kujo. Preserve stock VM execution of src/frame.kujo. Never use the compiler worktree for scene logic. Run kujo run build.kujo after frame changes, compare fresh VM and compiled PNGs and run kujo run molten.kujo -- test. Treat artifacts as local output. Do not commit frame sequences or publish automatically.
