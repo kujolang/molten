@@ -5,3 +5,5 @@ Inventory and scalar baseline recorded. The stock loop took 4.56 s on the VM. Th
 9–10. Production in progress. Independent endpoint and PPM comparisons are exact. See benchmarks/tests.log and mutations.jsonl.
 
 9–11. All 300 hashes and timestamps passed independent and Kujo verification. Both encodes passed metadata, uniqueness and order checks. Visual evidence and limits are in VERIFICATION and FINAL_REPORT. Platform qualification remains open. No publication.
+
+Distribution check. Built both executables from freshly extracted application and compiler archives. Golden, recovery, worker parity, micro seam and preview passed. The packaged environment evidence uses home-relative paths.
