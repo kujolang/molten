@@ -1,0 +1,333 @@
+// Distances in metres, absolute temperatures in kelvin. Z points away from camera.
+func hi(a,b) { if a>b { return a } return b }
+func lo(a,b) { if a<b { return a } return b }
+func sat(x) { return lo(1.0,hi(0.0,x)) }
+func sq(x) { return x*x }
+func mix(a,b,t) { return a+(b-a)*t }
+func fract(x) { return x-floor(x) }
+func cubic(t) { return t*t*(3.0-2.0*t) }
+func ease(x) { return cubic(sat(x)) }
+func hash(i) {
+    let a := fract(i*0.10317)
+    let b := fract(i*0.09731)
+    let c := (a+b+31.32)*(a+0.73*b)
+    return fract((a+c)*(b+c)*13.17)
+}
+func noise(x,y) {
+    let i := floor(x)+311.0*floor(y)
+    let u := cubic(fract(x))
+    let v := cubic(fract(y))
+    return mix(mix(hash(i),hash(i+1.0),u),mix(hash(i+311.0),hash(i+312.0),u),v)
+}
+func fb(x,y) {
+    let u := 1.73*x-1.21*y
+    let v := 1.21*x+1.73*y
+    return 0.52*noise(x,y)+0.269*noise(u,v)+0.14*noise(4.39*y,4.39*x)+0.071*noise(v*4.26,u*4.26)
+}
+// Smooth cylindrical lattice. Neighbours straddling emission time zero share a row.
+func carried(x,phase,n) {
+    let a := floor(x)
+    let u := cubic(fract(x))
+    let k := phase*n
+    let v := cubic(fract(k))
+    let i := a+311.0*floor(k)
+    let j := a+311.0*(floor(k)+1.0-n*floor((floor(k)+1.0)/n))
+    return mix(mix(hash(i),hash(i+1.0),u),mix(hash(j),hash(j+1.0),u),v)
+}
+func travel(s,u) { return (8.0*s+5.4*s*s)*(1.0+0.082*u*u+0.10*sq(u*u)) }
+func speed(s,u) { return 1.0/((8.0+10.8*s)*(1.0+0.082*u*u+0.10*sq(u*u))) }
+func center(s) { return 0.051*sin(5.6*s-0.5)+0.043*cos(3.7*s+0.6)+0.064*sin(2.3*s) }
+func span(s) { return 0.225+0.139*ease(s*1.8)+0.042*sin(6.1*s)+0.033*sin(11.0*s-0.31) }
+func cooling(age) { return 640.0+816.0*exp(-0.305*sqrt(hi(0.0,age))) }
+func fold(p) {
+    let f := fract(p)
+    return sqrt(hi(0.0,4.0*f*(1.0-f)))*(1.24-0.52*f)
+}
+func display(a) {
+    let q := a*(2.51*a+0.03)/(a*(2.43*a+0.59)+0.14)
+    if q<0.0031308 { return 12.92*q }
+    return sat(1.055*pow(q,0.4166666666666667)-0.055)
+}
+let w := parse_float(args()[1])
+let h := parse_float(args()[2])
+let frame := parse_float(args()[3])
+let camera := parse_float(args()[4])
+let mode := parse_float(args()[5])
+let seed := parse_float(args()[6])
+let flags := to_int(parse_float(args()[7]))
+let samples := parse_float(args()[8])
+let exposure := parse_float(args()[9])
+let clock := frame/30.0
+let tau := 6.283185307179586
+let origin := seed*0.711
+mut size := 1.64
+mut slope := 0.83
+mut shiftX := 0.0
+mut shiftZ := 0.0
+if camera>0.5 { size=1.12 slope=0.66 shiftX= -0.07 shiftZ= -0.12 }
+if camera>1.5 { size=2.05 slope=1.08 shiftX=0.08 shiftZ=0.04 }
+if camera>2.5 { size=0.89 slope=0.77 shiftX= -0.32 shiftZ= -0.49 }
+if camera>3.5 { size=0.93 slope=0.67 shiftX=0.36 shiftZ=0.47 }
+if camera>4.5 { size=1.03 slope=0.93 shiftX= -0.51 shiftZ=0.34 }
+let pitch := size/lo(w,h)
+let dist := size*2.75
+let focal := dist/pitch
+let eye := slope*dist+0.063
+let cx := w*0.5
+let cy := h*0.5-slope*focal
+mut depths := []
+mut types := []
+mut ages := []
+mut breaks := []
+mut grains := []
+mut stresses := []
+mut i := 0.0
+while i<w*h {
+    depths=push(depths,0.0) types=push(types,0.0) ages=push(ages,0.0)
+    breaks=push(breaks,0.0) grains=push(grains,0.0) stresses=push(stresses,0.0)
+    i=i+1.0
+}
+// Project swept depth sections from near to far. A descending row frontier is the
+// visibility envelope. Re-entrant sections hidden behind nearer lips are skipped.
+let dt := 1.0/samples
+mut col := 0.0
+while col<w {
+    let side := (col+0.5-cx)/focal
+    mut frontier := h-1.0
+    mut scan := h+0.38/pitch
+    mut prevRow := h+1.0
+    mut prevZ := 0.0
+    mut prevAge := 0.0
+    mut prevGap := 0.0
+    mut prevGrain := 0.0
+    mut prevStress := 0.0
+    while frontier>=0.0 {
+        let base := dist*(h*0.5-scan)/(scan-cy)
+        let x := shiftX+side*(dist+base)
+        let z := shiftZ+base
+        let s := 0.835-0.585*x-0.811*z
+        let lateral := 0.811*x-0.585*z-center(s)
+        let width := span(s)
+        let u := lateral/width
+        let edge := abs(u)
+        let broad := fb(x*4.9+origin,z*5.1)
+        let grit := fb(x*46.0,z*46.0+origin)
+        let border := edge+0.43*(broad-0.5)+0.091*(grit-0.5)
+        let gate := s+0.25*(broad-0.52)+0.05*(grit-0.5)+0.22*lateral*lateral
+        mut elevation := 0.0
+        mut forward := 0.0
+        mut material := 0.0
+        mut age := 0.0
+        mut gap := 0.0
+        mut grain := grit
+        mut stress := 0.0
+        if hi(border-1.0,-gate)<0.0 {
+            material=1.0
+            let run := hi(0.0,s)
+            let flight := travel(run,u)
+            let phase := fract((flight-clock)*0.1)
+            let warp := carried(u*2.1+origin,phase,4.0)
+            let wire := u*21.0+1.6*warp
+            let threads := carried(wire,phase,7.0)
+            let fibers := carried(wire*3.9+1.7*threads,phase,12.0)
+            let drag := edge*edge
+            let compression := ease((run-0.30+0.13*warp+0.11*drag)*1.65)
+            let q := phase*5.0+0.73*warp+0.15*threads+0.033*fibers+0.35*u*u
+            let wave := fold(q)
+            let wrinkle := fold(q*3.0+0.64*threads+0.51*warp)
+            let mound := carried(u*2.8-7.0,phase,3.0)
+            let detail := carried(wire*6.0,phase,73.0)
+            let fines := carried(wire*13.0,phase,174.0)
+            age=run*(7.3+4.4*run)*(1.0+drag*0.34)*(0.58+0.77*warp+0.30*threads)
+            grain=0.46*fibers+0.34*detail+0.20*fines
+            stress=compression*(1.0-wave)+0.24*drag+0.31*abs(threads-fibers)
+            let rim := ease((1.0-border)*6.0)
+            let rolls := (0.026+0.032*mound)*wave+0.009*wrinkle
+            elevation=0.004+0.052*sqrt(rim)+0.024*(1.0-drag)+0.061*(mound-0.5)+0.021*(warp-0.5)
+            elevation=elevation+compression*rolls+0.007*threads+0.003*fibers+(0.002+compression*0.006)*(detail-0.5)+0.002*(fines-0.5)
+            forward=compression*(0.024*wave+0.006*wrinkle)
+        } else {
+            // Irregular joint network with per-block elevation and tilted facets.
+            let a := x*3.84+0.54*broad+0.12*grit+origin
+            let b := z*3.43+0.55*fb(z*6.1,x*7.3)+0.14*grit
+            mut nearest := 10.0
+            mut nextDist := 10.0
+            mut block := 0.0
+            mut k := -1.0
+            while k<=1.0 {
+                mut j := -1.0
+                while j<=1.0 {
+                    let code := floor(a)+j+311.0*(floor(b)+k)
+                    let d2 := sq(j+0.12+0.76*hash(code)-fract(a))+sq(k+0.12+0.76*hash(code+7.3)-fract(b))
+                    if d2<nearest { nextDist=nearest nearest=d2 block=hash(code+0.7) }
+                    else if d2<nextDist { nextDist=d2 }
+                    j=j+1.0
+                }
+                k=k+1.0
+            }
+            let joint := sqrt(nextDist)-sqrt(nearest)
+            let cliff := ease((0.06-gate)*5.0)
+            let bank := ease((border-0.92)*2.8)
+            let fracture := ease(joint*9.5)
+            let old := ease((s-0.31)*2.1)*ease((1.86-border)*2.2)
+            let lavaRock := fold(s*14.0+2.4*broad+0.23*grit+0.71*sin(9.0*lateral))
+            let pores := fb(x*237.0+origin,z*237.0)
+            let rubble := (0.116*block+0.054*fracture-0.034*nearest)*sqrt(fracture)
+            elevation=0.025+0.056*bank+0.138*cliff+0.19*(broad-0.5)+0.057*(grit-0.5)+0.023*(pores-0.5)
+            elevation=elevation+mix(rubble-0.026,0.052*lavaRock,old)
+            elevation=hi(0.008,elevation)
+            if gate<=0.0 { material=2.0 elevation=elevation+0.073 forward=0.075+0.074*broad }
+            grain=0.57*pores+0.43*grit
+            stress=1.0-fracture
+        }
+        let projected := dist+base-forward
+        let row := cy+(eye-elevation)*focal/projected-0.5
+        while frontier>=hi(0.0,row) {
+            let blend := sat((prevRow-frontier)/hi(0.0000001,prevRow-row))
+            let at := to_int(frontier*w+col)
+            depths[at]=mix(prevZ,projected,blend)
+            types[at]=material
+            ages[at]=mix(prevAge,age,blend)
+            breaks[at]=mix(prevGap,gap,blend)
+            grains[at]=mix(prevGrain,grain,blend)
+            stresses[at]=mix(prevStress,stress,blend)
+            frontier=frontier-1.0
+        }
+        prevRow=row prevZ=projected prevAge=age prevGap=gap prevGrain=grain prevStress=stress
+        scan=scan-dt
+        if scan<cy+1.0 { frontier= -1.0 }
+    }
+    col=col+1.0
+}
+// Transfer
+mut raw := bytes([])
+let ppm := to_float(bit_and(flags,32))
+if ppm>0.5 {
+    raw=concat(raw,bytes([80,54,10]))
+    mut axis := 0.0
+    while axis<2.0 {
+        mut extent := w
+        if axis>0.5 { extent=h }
+        mut factor := 1.0
+        while factor*10.0<=extent { factor=factor*10.0 }
+        while factor>=1.0 {
+            raw=concat(raw,bytes([to_int(48.0+floor(extent/factor)%10.0)]))
+            factor=factor*0.1
+        }
+        raw=concat(raw,bytes([10]))
+        axis=axis+1.0
+    }
+    raw=concat(raw,bytes([50,53,53,10]))
+}
+mut p := 0.0
+while p<w*h {
+    let ix := p%w
+    let iy := floor(p/w)
+    if ppm<0.5 { if ix<0.5 { raw=concat(raw,bytes([0])) } }
+    let idx := to_int(p)
+    let depth := depths[idx]
+    let sx := (ix+0.5-cx)/focal
+    let sy := (iy+0.5-cy)/focal
+    let scale := depth/focal
+    let dx := 0.5*(depths[to_int(p+lo(w-1.0-ix,1.0))]-depths[to_int(p-lo(ix,1.0))])
+    let dy := 0.5*(depths[to_int(p+lo(h-1.0-iy,1.0)*w)]-depths[to_int(p-lo(iy,1.0)*w)])
+    let normalZ := -(scale+sy*dy+sx*dx)
+    let mag := sqrt(sq(dx)+sq(dy)+sq(normalZ)+0.000000000000001)
+    let nx := dx/mag
+    let ny := -dy/mag
+    let nz := normalZ/mag
+    let material := types[idx]
+    let age := ages[idx]
+    let stress := stresses[idx]
+    let grain := grains[idx]
+    let gap := breaks[idx]
+    mut horizon := 0.0
+    mut ao := 0.0
+    mut bounce := 0.0
+    mut step := 1.0
+    while step<hi(3.0,0.135/pitch) {
+        let rad := floor(step)
+        let l := lo(ix,rad)
+        let t := lo(iy,rad)
+        let r := lo(w-1.0-ix,rad)
+        let b := lo(h-1.0-iy,rad)
+        let west := depths[to_int(p-l)]-depth
+        let east := depths[to_int(p+r)]-depth
+        let north := depths[to_int(p-w*t)]-depth
+        let south := depths[to_int(p+w*b)]-depth
+        let delta := rad*scale
+        horizon=hi(horizon,(-west*sy-0.002)/delta)
+        ao=ao+sat(-(west+east+north+south)*0.29/delta)/step*sqrt(step)
+        step=step*2.17
+    }
+    let shadow := 1.0-0.82*ease((horizon-0.53)*1.33)
+    let occlusion := exp(-1.12*ao)
+    let sun := hi(0.0, -nx*0.79+ny*0.55+nz*0.24)
+    mut red := (0.095+0.34*sun*shadow)*occlusion
+    mut green := red
+    mut blue := red
+    // Film
+    raw=concat(raw,bytes([to_int(255.0*display(red*exposure)+0.5),to_int(255.0*display(green*exposure)+0.5),to_int(255.0*display(blue*exposure)+0.5)]))
+    p=p+1.0
+}
+if ppm>0.5 { write_binary_file(args()[0],raw) } else {
+// PNG, one IDAT with stored DEFLATE blocks
+mut table := []
+mut k := 0.0
+while k<256.0 {
+    mut entry := to_int(k)
+    mut j := 0.0
+    while j<8.0 {
+        if to_float(bit_and(entry,1))>0.5 { entry=bit_xor(bit_shr(entry,1),3988292384) }
+        else { entry=bit_shr(entry,1) }
+        j=j+1.0
+    }
+    table=push(table,to_float(entry))
+    k=k+1.0
+}
+mut out := bytes([])
+out=concat(out,bytes([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,bit_shr(to_int(w),8),bit_and(to_int(w),255),0,0,bit_shr(to_int(h),8),bit_and(to_int(h),255),8,2,0,0,0]))
+mut chunk := 0.0
+mut offset := 12.0
+while chunk<2.0 {
+    if chunk>0.5 {
+        let length := to_float(len(raw))
+        let count := to_int(6.0+length+5.0*floor((length+65534.0)/65535.0))
+        offset=to_float(len(out))+4.0
+        out=concat(out,bytes([bit_shr(count,24),bit_and(bit_shr(count,16),255),bit_and(bit_shr(count,8),255),bit_and(count,255),73,68,65,84,120,1]))
+        mut a := 1.0
+        mut sum := 0.0
+        mut pos := 0.0
+        while pos<length {
+            let n := lo(65535.0,length-pos)
+            let rev := to_int(65535.0-n)
+            mut last := 0
+            if pos+n>=length { last=1 }
+            out=concat(out,bytes([last,bit_and(to_int(n),255),bit_shr(to_int(n),8),bit_and(rev,255),bit_shr(rev,8)]))
+            let endPos := pos+n
+            while pos<endPos {
+                let octet := raw[to_int(pos)]
+                a=a+to_float(octet)
+                if a>=65521.0 { a=a-65521.0 }
+                sum=sum+a
+                if sum>=65521.0 { sum=sum-65521.0 }
+                out=concat(out,bytes([octet]))
+                pos=pos+1.0
+            }
+        }
+        out=concat(out,bytes([bit_shr(to_int(sum),8),bit_and(to_int(sum),255),bit_shr(to_int(a),8),bit_and(to_int(a),255)]))
+    }
+    mut crc := 4294967295
+    let stop := to_float(len(out))
+    while offset<stop {
+        let slot := bit_and(bit_xor(crc,out[to_int(offset)]),255)
+        crc=bit_xor(bit_shr(crc,8),to_int(table[slot]))
+        offset=offset+1.0
+    }
+    crc=bit_xor(crc,4294967295)
+    out=concat(out,bytes([bit_shr(crc,24),bit_and(bit_shr(crc,16),255),bit_and(bit_shr(crc,8),255),bit_and(crc,255)]))
+    chunk=chunk+1.0
+}
+out=concat(out,bytes([0,0,0,0,73,69,78,68,174,66,96,130]))
+write_binary_file(args()[0],out)
+}
