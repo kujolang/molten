@@ -1,0 +1,11 @@
+// Exercise the exact reconstruction and span loop in isolation on analytic inputs.
+let source := read_file("src/lava.kujo")
+let common := split(source,"let w := parse_float")[0]
+let kernel := split(split(source,"let normalZ := ")[1],"let material := types")[0]
+let spanBody := split(split(source,"while frontier>=hi(0.0,row) {")[1],"prevRow=row")[0]
+let fixture := read_file("tests/sections.kujo")
+let program := common+replace(replace(fixture,"// NORMAL","let normalZ := "+kernel),"// SPAN","while frontier>=hi(0.0,row) {"+spanBody)
+write_file_atomic("artifacts/sections.kujo",program,true)
+let run := spawn_process(["kujo","run","artifacts/sections.kujo"])
+if !run.success { print(run.stdout,run.stderr) exit(1) }
+print(run.stdout)

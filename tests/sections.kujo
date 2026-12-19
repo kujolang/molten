@@ -1,0 +1,44 @@
+// The 1e-15 regularizer in squared length contributes at most 1e-11 here.
+// A unit normal must be orthogonal to both pinhole tangents and face the eye.
+func normal(dx,dy,sx,sy) {
+    let scale := 0.01
+    // NORMAL
+    assert_equal(abs(nx*(scale+sx*dx)-ny*sy*dx+nz*dx)<0.000000000001,true)
+    assert_equal(abs(nx*sx*dy-ny*(scale+sy*dy)+nz*dy)<0.000000000001,true)
+    assert_equal(abs(nx*nx+ny*ny+nz*nz-1.0)<0.0000000001,true)
+    assert_equal(-nx*sx+ny*sy-nz>0.0,true)
+}
+for i in [-0.03,0.0,0.012] {
+    for j in [-0.02,0.0,0.04] { normal(i,j,-0.2,0.75) }
+}
+let w := 1.0
+let col := 0.0
+mut depths := [0.0,0.0,0.0,0.0]
+mut types := [0.0,0.0,0.0,0.0]
+mut ages := [0.0,0.0,0.0,0.0]
+mut breaks := [0.0,0.0,0.0,0.0]
+mut grains := [0.0,0.0,0.0,0.0]
+mut stresses := [0.0,0.0,0.0,0.0]
+mut frontier := 3.0
+mut prevRow := 4.0
+mut prevZ := 1.0
+let prevAge := 0.0
+let prevGap := 0.0
+let prevGrain := 0.0
+let prevStress := 0.0
+let age := 1.0
+let gap := 1.0
+let grain := 1.0
+let stress := 1.0
+for item in [[2.0,2.0,1.0],[3.0,3.0,2.0],[0.0,6.0,3.0]] {
+    let row := item[0]
+    let projected := item[1]
+    let material := item[2]
+    // SPAN
+    prevRow=row
+    prevZ=projected
+}
+assert_equal(depths,[6.0,5.0,2.0,1.5])
+assert_equal(types,[3.0,3.0,1.0,1.0])
+assert_equal(frontier,-1.0)
+print("9 perspective normals and overlapping visibility spans passed")
