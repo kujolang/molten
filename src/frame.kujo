@@ -35,9 +35,9 @@ func wave(x,z,t,impact) {
     let r := radius(x-impact,z)
     let b := radius(x,z)
     let a := 31.0*r-16.0*t+1.5*sin(9.0*z+5.0*t)+0.8*sin(17.0*x-7.0*t)
-    let h := 0.018*sin(a)*exp(-2.1*r)+0.009*cos(24.0*(1.56-b)-13.0*t)*b
+    let h := 0.018*sin(a)*exp(-2.1*r)+0.007*cos(24.0*(1.56-b)-13.0*t)*b
     let boil := 0.005*sin(49.0*x+8.0*t)*cos(43.0*z-9.0*t)+0.002*cos(71.0*z+54.0*x+16.0*t)
-    return h+boil-0.063*exp(-180.0*r*r)+0.092*exp(-240.0*sq(r-0.144))+0.03*pow(b/0.79,8.0)
+    return h+boil*(1.0-0.63*sat(b*1.25))-0.063*exp(-180.0*r*r)+0.092*exp(-240.0*sq(r-0.144))+0.03*pow(b/0.79,8.0)
 }
 func digit(x,y) {
     if abs(y)>0.5 { return 0.0 }
@@ -60,7 +60,7 @@ let exposure := parse_float(args()[9])
 let tau := 6.283185307179586
 let t := tau*frame/300.0
 let impact := drift(1.17,t)
-let power := 0.93+0.12*sin(18.0*t)+0.06*sin(7.0*t)
+let power := 0.92+0.033*jet(1.17,t)*16.0+0.075*sin(18.0*t)+0.06*sin(7.0*t)
 mut scale := 1.0
 mut center := 0.0
 if camera > 0.5 { scale=0.54 center= -0.31 }
@@ -110,8 +110,8 @@ while row < h {
             let jetX := axes[to_int(sample)]
             let u := (col-w*0.5+fract(0.5+sample*0.618034))*pitch
             let plume := exp(-3.0*abs(u-impact))*sat(v+0.54)
-            let x := u+heat*plume*0.008*sin(53.0*v+11.0*t+sin(33.0*u-8.0*t))
-            let grain := hash(floor(x*930.0)+floor(v*930.0)*1777.0)
+            let x := u+heat*plume*0.0035*sin(53.0*v+11.0*t+sin(33.0*u-8.0*t))
+            let grain := hash(floor(u*930.0)+floor(v*930.0)*1777.0)
             mut z := -3.0
             mut mat := 0.0
             mut nx := 0.0
@@ -128,7 +128,7 @@ while row < h {
             // Far columns, joints and a travelling crane rail.
             let column := abs(fract((x+0.18)*2.36)-0.5)
             let rail := abs(fract((v+0.12*x)*2.8)-0.5)
-            let far := 0.0013+0.005*noise(5.0*x,4.0*v)+0.023*exp(-25.0*column)+0.021*exp(-57.0*rail)
+            let far := 0.0013+0.005*noise(5.0*x,4.0*v)+0.019*exp(-25.0*column)+0.016*exp(-84.0*abs(column-0.075))+0.018*exp(-57.0*rail)+0.008*exp(-100.0*abs(rail-0.06))
             r=far*0.68 g=far*0.88 b=far*1.16
             // Cylindrical body, retaining bands and projected annular lip.
             let ax := abs(x)
@@ -194,7 +194,7 @@ while row < h {
                             if rib < 0.09 { wear=wear*1.9 }
                             edge=edge+exp(-110.0*abs(rib-0.09))
                         }
-                        let bolt := radius((rib-0.43)*0.25,y+0.393)
+                        let bolt := radius((rib-0.5)*0.25,y+0.393)
                         if bolt<0.026 { wear=0.2+6.0*hi(0.0,y+0.393) edge=exp(-460.0*abs(bolt-0.022)) }
                         if digit(x/0.067,(y+0.565)/0.074)>0.5 { wear=2.6 edge=0.21 }
                     }
@@ -214,9 +214,9 @@ while row < h {
                     let dotL := hi(0.0,(impact-x)*nx+(-0.12-y)*ny-z*nz)
                     let dist := sq(x-impact)+sq(z)+sq(y+0.12)
                     light=power*(0.019+dotL*0.53)/(0.13+dist)
-                    if mat>4.5 { light=light+0.14*power*exp(-5.0*(y-0.735)) }
+                    if mat>4.5 { light=light+0.081*power*exp(-5.0*(y-0.735)) }
                     let streak := pow(hi(0.0,0.94*nz-0.34*nx+0.02*(tex-0.5)),34.0)
-                    refl=0.006+0.043*streak+0.024*pow(1.0-abs(nz),4.0)+0.051*edge
+                    refl=0.005+0.043*streak+0.024*pow(1.0-abs(nz),4.0)+0.051*edge
                     let metal := wear*occlusion
                     r=metal*(0.75*refl+light*(0.55+edge))
                     g=metal*(0.94*refl+light*(0.17+edge*0.44))
@@ -235,7 +235,7 @@ while row < h {
                     temp=1980.0-238.0*rad-480.0*crust+158.0*exp(-12.0*dist)+92.0*ht+43.0*swirl
                     let bright := exp((temp-1890.0)*0.0068)
                     refl=pow(hi(0.0,ny*0.84+nz*0.54),28.0)*(1.0-crust)
-                    light=(0.74+0.37*nz+0.12*grain+0.2*power)
+                    light=(0.66+0.46*nz+0.17*grain+0.2*power)
                     r=bright*light*2.44+refl*0.65
                     g=bright*bright*light*0.34+refl*0.19
                     b=bright*bright*bright*0.023+refl*0.054
@@ -260,11 +260,30 @@ while row < h {
                     }
                 }
             }
+            // Crown
+            // Ejected sheets on the impact crown, broken by angular harmonics.
+            if abs(x-impact)<0.24 {
+                if abs(v+0.34)<0.25 {
+                    let fx := (x-impact)*6.1
+                    if abs(fx)<1.0 {
+                        let arc := sqrt(1.0-fx*fx)
+                        let finger := pow(0.5+0.5*sin(18.0*fx+6.0*t+sin(11.0*fx-9.0*t)),5.0)
+                        let top := -0.34-0.059*arc+finger*(0.045+0.052*sq(sin(t*8.0+fx*6.0)))
+                        if v<top {
+                            if v> -0.425-0.05*arc {
+                                let sheet := sat((v+0.426+0.05*arc)*10.0)*sat((top-v)*240.0)*arc
+                                r=mix(r,3.4,sheet) g=mix(g,1.45+0.6*finger,sheet) b=mix(b,0.21+0.43*finger,sheet)
+                                z=hi(z,0.12*arc)
+                            }
+                        }
+                    }
+                }
+            }
             mut vapor := 0.0
             if z < 0.12 {
                 let wind := 0.58*sin(4.0*v-2.0*t)+0.26*sin(9.0*x+3.0*t)
                 let mist := cloud(x*3.4+wind+0.32*cos(t),v*2.8+sin(t)*1.2+0.33*wind)
-                vapor=smoke*sq(mist)*sat(v+0.53)*(0.29+0.58*plume)
+                vapor=smoke*sq(mist)*sat(v+0.53)*(0.18+0.69*plume)
                 let air := haze*0.006*sat(-z)+vapor*0.14
                 r=r*(1.0-vapor)+air*0.91 g=g*(1.0-vapor)+air*0.87 b=b*(1.0-vapor)+air
             }
@@ -310,8 +329,8 @@ while id < 5200.0 {
     let a2 := hash(key+0.47)
     let a3 := hash(key+0.58)
     mut life := 0.21+0.55*a0
-    mut size := 0.0007+0.0017*a1*a1
-    mut lift := 1.4+4.4*a2*a2
+    mut size := 0.0008+0.0023*a1*a1
+    mut lift := 1.5+4.9*a2*a2
     mut lateral := 0.55+3.8*a3
     mut drag := 1.4
     mut gravity := 9.81
@@ -321,7 +340,7 @@ while id < 5200.0 {
     mut energy := 1.0
     mut shutter := 0.009
     if id<1900.0 {
-        size=0.002+0.009*a1*a1
+        size=0.002+0.011*a1*a1
         lift=0.5+2.2*a2 lateral=0.45+1.45*a3 drag=0.42 shutter=0.003
         if id<340.0 {
             bottom=0.65-0.83*a3 origin=drift(0.75-bottom,phase)
@@ -335,7 +354,7 @@ while id < 5200.0 {
         origin=2.0*a3-1.0 away=2.0*hash(key+0.75)-1.0
         if id>4860.0 { energy=energy*dust*0.26 }
     } else {
-        if a0>0.24+0.73*burst { life=0.0 }
+        if a0>0.42+0.57*burst { life=0.0 }
     }
     if age < life {
         let angle := tau*hash(key+0.89)
@@ -387,13 +406,45 @@ while id < 5200.0 {
 }
 // Transfer
 mut raw := bytes([])
+let ppm := to_float(bit_and(flags,32))
+if ppm>0.5 {
+    raw=concat(raw,bytes([80,54,10]))
+    mut axis := 0.0
+    while axis<2.0 {
+        mut extent := w
+        if axis>0.5 { extent=h }
+        mut factor := 1.0
+        while factor*10.0<=extent { factor=factor*10.0 }
+        while factor>=1.0 {
+            raw=concat(raw,bytes([to_int(48.0+floor(extent/factor)%10.0)]))
+            factor=factor*0.1
+        }
+        raw=concat(raw,bytes([10]))
+        axis=axis+1.0
+    }
+    raw=concat(raw,bytes([50,53,53,10]))
+}
 mut p := 0.0
 while p<w*h {
-    if p%w<0.5 { raw=concat(raw,bytes([0])) }
+    if ppm<0.5 { if p%w<0.5 { raw=concat(raw,bytes([0])) } }
     let index := to_int(p)
-    raw=concat(raw,bytes([to_int(255.0*display(red[index]*exposure)+0.5),to_int(255.0*display(green[index]*exposure)+0.5),to_int(255.0*display(blue[index]*exposure)+0.5)]))
+    mut halo := 0.0
+    if mode<0.5 {
+        let stride := hi(1.0,floor(w*0.003))
+        if p%w>stride {
+            if p%w<w-stride {
+                if p>w*stride {
+                    if p<w*h-w*stride {
+                        halo=0.014*(hi(0.0,green[to_int(p-stride)]-0.8)+hi(0.0,green[to_int(p+stride)]-0.8)+hi(0.0,green[to_int(p-stride*w)]-0.8)+hi(0.0,green[to_int(p+stride*w)]-0.8))
+                    }
+                }
+            }
+        }
+    }
+    raw=concat(raw,bytes([to_int(255.0*display((red[index]+halo)*exposure)+0.5),to_int(255.0*display((green[index]+halo*0.52)*exposure)+0.5),to_int(255.0*display((blue[index]+halo*0.13)*exposure)+0.5)]))
     p=p+1.0
 }
+if ppm>0.5 { write_binary_file(args()[0],raw) } else {
 // PNG, one IDAT with stored DEFLATE blocks
 mut table := []
 mut k := 0.0
@@ -453,3 +504,4 @@ while chunk<2.0 {
 }
 out=concat(out,bytes([0,0,0,0,73,69,78,68,174,66,96,130]))
 write_binary_file(args()[0],out)
+}
