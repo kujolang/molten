@@ -92,6 +92,7 @@ if samples==0 {
     if sizes[quality]>=1920 { samples=3 }
 }
 if width<2 || height<2 { fail("minimum side is 2") }
+if height>3*width { fail("camera requires height at most three times width") }
 if samples<1 || samples>16 { fail("samples 1..16") }
 let workers := parse_int(options["--workers"])
 if workers<1 || workers>8 { fail("workers 1..8") }

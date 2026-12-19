@@ -1,0 +1,6 @@
+// Insert pass timers into a separate Kujo program. Compare its PNG before using times.
+mut source := read_file("src/lava.kujo")
+for marker in ["let w := parse_float","mut energies := []","let dt := 1.0/samples","mut cell := 0.0","mut mins := []","mut raw := bytes([])","// PNG, one IDAT","write_binary_file(args()[0],out)"] {
+    source=replace(source,marker,"print(to_float(time_us()))\n"+marker)
+}
+write_file_atomic("artifacts/v2/profile.kujo",source+"\nprint(to_float(time_us()))\n",true)

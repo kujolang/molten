@@ -121,7 +121,7 @@ while col<w {
         let broad := fb(x*4.9+origin,z*5.1)
         let grit := fb(x*46.0,z*46.0+origin)
         let border := edge+0.30*(broad-0.5)+0.039*(grit-0.5)+0.103*sin(11.0*s+u)
-        let gate := s+0.19*(broad-0.52)+0.021*(grit-0.5)+0.22*lateral*lateral
+        let gate := s+0.125*(broad-0.52)+0.033*(grit-0.5)-0.032+0.095*lateral*lateral
         mut elevation := 0.0
         mut forward := 0.0
         mut material := 0.0
@@ -140,7 +140,8 @@ while col<w {
             let fibers := carried(wire*3.9+1.7*threads,phase,6.0)
             let drag := edge*edge
             let compression := ease((run-0.47+0.14*warp+0.11*drag)*1.65)
-            let q := phase*2.0+0.32*warp+0.072*threads+0.014*fibers+0.57*u*u+0.29*sin(4.1*u+2.3*s)
+            let mottling := carried(u*4.5+12.0,phase,4.0)
+            let q := phase*2.0+0.23*mottling+0.32*warp+0.072*threads+0.014*fibers+0.57*u*u+0.29*sin(4.1*u+2.3*s)
             let wave := fold(q)
             let wrinkle := fold(q*3.0+0.64*threads+0.51*warp)
             let mound := carried(u*2.8-7.0,phase,3.0)
@@ -162,14 +163,18 @@ while col<w {
             let split := abs(weak-0.49+0.19*(detail-0.5)+0.086*(fines-0.5))
             let branch := abs(fibers-0.46+0.34*(weak-0.5))
             let aperture := ease(6.0*(tensile+0.37*compression-0.78))
-            let tear := ease((0.052*aperture-split)*26.0)*aperture
+            let tear := ease((0.069*aperture-split)*26.0)*aperture
             let hairs := ease((0.052-branch)*22.0)*ease((0.16-split)*10.0)*aperture
-            let trench := ease((0.32-wave+0.13*(fibers-0.5))*4.6)*ease((pulse+0.67*weak-0.47)*2.5)
+            let trench := ease((0.24-wave+0.13*(fibers-0.5))*4.6)*ease((pulse+0.67*weak-0.47)*2.5)
             let sideHeat := ease((border-0.79+0.13*(threads-0.5))*6.3)*ease((pulse+0.42*weak-0.39)*2.8)
-            gap=hi(hi(tear,hairs),hi(trench*compression,sideHeat*(1.0-ease((run-0.82)*1.53))))
+            gap=hi(hi(tear,hairs),hi(trench*compression,sideHeat*(0.42+0.58*weak)*(1.0-ease((run-0.82)*1.53))))
             gap=gap*sat(1.25-0.29*run+0.21*weak)
             elevation=elevation-(0.003+0.007*compression)*gap
             age=age*(0.71+0.68*threads+0.36*(detail-0.5)+0.27*(fibers-0.5))
+            // Thinner mobile ribbons retain heat where the surrounding skin stiffens.
+            let ribbon := ease((mottling+0.46*threads+0.18*fibers-0.81)*3.6)
+            age=0.022+age*(1.16-0.63*ribbon)*(0.37+0.63*ease(run*4.6))
+            elevation=elevation+0.009*(mottling-0.5)+0.004*ribbon
             stress=tensile
         } else {
             // Irregular joint network with per-block elevation and tilted facets.
@@ -197,12 +202,17 @@ while col<w {
             let old := ease((s-0.17)*2.3)*ease((2.11-border)*1.41)*ease((broad-0.21)*3.7)
             let lavaRock := fold(s*14.0+1.1*broad+0.08*grit+0.71*sin(9.0*lateral))
             let pores := fb(x*237.0+origin,z*237.0)
-            let rubble := (0.054*block+0.021*fracture-0.031*nearest)*sqrt(fracture)
+            let rubble := (0.043*block+0.017*fracture-0.031*nearest)*sqrt(fracture)
             elevation=0.026+0.017*bank+0.077*cliff+0.126*(broad-0.5)+0.018*(grit-0.5)+0.004*(pores-0.5)
             elevation=elevation+mix(rubble-0.026,0.022*lavaRock,old)
             elevation=mix(0.043,hi(0.012,elevation),ease((border-1.0)*6.1)+cliff*(1.0-ease((border-1.0)*6.1)))
-            if gate<=0.0 { material=2.0 elevation=elevation+0.046+0.01*grit forward=0.039+0.017*broad }
-            grain=0.57*pores+0.43*grit
+            // Taper the ledge into both banks to avoid a vertical curtain outside the vent.
+            let shoulder := ease((border-0.97)*4.1)
+            let lip := mix(ease(0.5-gate*82.0),ease(0.5-gate*7.5),shoulder)
+            elevation=elevation+lip*(0.071+0.027*grit)
+            forward=lip*(0.054+0.031*broad)
+            if gate<=0.0 { material=2.0 }
+            grain=0.38*pores+0.32*grit+0.3*block
             stress=1.0-fracture
         }
         let projected := dist+base-forward
@@ -352,7 +362,9 @@ while p<w*h {
     let masking := nv/(nv*(1.0-0.5*rough)+0.5*rough)
     let spec := (0.23*softbox*(1.0-rough)+0.19*ggx*masking*sun*shadow)*fresnel
     let diffuse := (0.007+0.028*sq(grain)+0.008*ash*(1.0-live))*(0.36*sky+1.26*sun*shadow)
-    let reflected := (diffuse*1.69+spec*1.69)*(0.22+0.78*occlusion)
+    let patina := fb(xw*9.0+13.0*yw,zw*7.0-37.0*yw)
+    let weather := mix(0.33+1.96*sq(patina)+0.27*ash,1.0,live)
+    let reflected := weather*(diffuse*1.69+spec*1.69)*(0.22+0.78*occlusion)
     if mode<24.5 {
         if abs(mode-1.0)>0.5 {
             red=0.72*reflected+0.0023
