@@ -1,0 +1,19 @@
+JIT opt-in requested; unsupported bytecode regions will use the VM (unsupported opcode in chunk '<script>' at instruction 0: MakeClosure(0)).
+        4.33 real         4.22 user         0.06 sys
+            37552128  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               11375  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                2497  involuntary context switches
+         15444189145  instructions retired
+          9833585882  cycles elapsed
+            32632832  peak memory footprint

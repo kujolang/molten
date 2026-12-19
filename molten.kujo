@@ -20,7 +20,7 @@ func renderJob(job) {
     let tmp := path+".part"
     if file_exists(tmp) { delete_file(tmp) }
     let start := time_us()
-    let result := spawn_process(["artifacts/frame",tmp,...job["params"]],{"timeout_ms":600000,"cancel_file":job["cancel"]})
+    let result := spawn_process([...job["engine"],tmp,...job["params"]],{"timeout_ms":600000,"cancel_file":job["cancel"]})
     if !result.success { fail("frame failed "+path+" "+result.stderr) }
     let elapsed := time_us()-start
     let digest := sha256_file(tmp)
@@ -54,6 +54,10 @@ while i<len(av) {
         if has_key(options,key)==0 { fail("unknown option "+key) }
         i=i+1
         if i>=len(av) { fail("missing value "+key) }
+        if key=="--width" || key=="--height" || key=="--samples" || key=="--frames" || key=="--repetitions" {
+            if parse_int(av[i])<1 { fail("expected positive "+key) }
+        }
+        if key=="--time" { if parse_float(av[i])<0.0 { fail("negative timestamp") } }
         options[key]=av[i]
     }
     i=i+1
@@ -106,7 +110,16 @@ else if cmd=="benchmark" { first=0 last=parse_int(options["--repetitions"])-1 }
 else if cmd=="verify-loop" { first=0 last=1 }
 else if cmd!="render" && cmd!="preview" { fail("unknown command "+cmd) }
 if first<0 || last<first || last>1000000 { fail("invalid frame range") }
-let revision := sha256_file("src/frame.kujo")+":"+sha256_file("artifacts/frame")
+let sourceHash := sha256_file("src/frame.kujo")
+mut engine := ["kujo","run","--scheduler-no-timeout","src/frame.kujo","--"]
+mut revision := sourceHash+":vm"
+if file_exists("artifacts/frame") {
+    if file_exists("artifacts/frame.source") {
+        if read_file("artifacts/frame.source")!=sourceHash { fail("stale executable, run kujo run build.kujo") }
+    }
+    engine=["artifacts/frame"]
+    revision=sourceHash+":"+sha256_file("artifacts/frame")
+}
 mut n := first
 let started := time_us()
 while n<=last {
@@ -120,7 +133,7 @@ while n<=last {
         if timestamp>=0.0 && cmd=="render" { seconds=timestamp }
         let params := [to_string(width),to_string(height),to_string(seconds*300.0/duration),to_string(camera),to_string(mode),to_string(seed),to_string(flags),to_string(samples),to_string(exposure)]
         let path := dir+"/"+cmd+"-"+to_string(n)+"."+fmt
-        jobs=push(jobs,{"path":path,"params":params,"frame":n,"seconds":seconds,"resume":resume,"cancel":cancel,"signature":revision+":"+to_json(params)})
+        jobs=push(jobs,{"engine":engine,"path":path,"params":params,"frame":n,"seconds":seconds,"resume":resume,"cancel":cancel,"signature":revision+":"+to_json(params)})
         n=n+1
     }
     let receipts := promise_wait(parallel_map(jobs,renderJob,workers))

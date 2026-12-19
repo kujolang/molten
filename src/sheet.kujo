@@ -1,6 +1,6 @@
 // Input is exclusively our own stored-block RGB8 PNG layout.
-// At byte 43 zlib begins, and the first payload starts at byte 50.
-let kind := args()[1]
+// At byte 41 zlib begins, and the first payload starts at byte 48.
+let kind := args()[0]
 mut ids := [0,15,30,60,75,90,120,150,180,225,240,270,285,299,300]
 mut columns := 5
 mut side := 1200
@@ -33,12 +33,12 @@ while i<len(ids) {
             mut x := 0
             while x<side {
                 let p := line*(side*3+1)+1+x*3
-                let off := 50+p+5*(p/65535)
-                if step==1 && p%65535+side*3<=65535 {
+                let off := 48+p+5*(p/65535)
+                if step==1 && x==0 && p%65535+side*3<=65535 {
                     strip=concat(strip,slice(data,off,off+side*3))
                     x=side
                 } else {
-                    strip=concat(strip,bytes([data[off],data[51+p+5*((p+1)/65535)],data[52+p+5*((p+2)/65535)]]))
+                    strip=concat(strip,bytes([data[off],data[49+p+5*((p+1)/65535)],data[50+p+5*((p+2)/65535)]]))
                     x=x+step
                 }
             }
@@ -48,3 +48,10 @@ while i<len(ids) {
     }
     i=i+columns
 }
+let path := "artifacts/stills/molten-"+kind+".png"
+let tmp := path+".raw"
+write_file_atomic(tmp,raw,true)
+let result := spawn_process(["artifacts/encode",path+".part",to_string(w),to_string(h),tmp])
+if !result.success { print(result.stderr) exit(1) }
+rename_file(path+".part",path)
+delete_file(tmp)

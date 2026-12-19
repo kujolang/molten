@@ -1,0 +1,15 @@
+// Explicit offline build. Neither renderer nor render controller invokes a compiler.
+let root := "../kujo-numeric/tools/numeric/build"
+if !file_exists("artifacts") { create_dir("artifacts") }
+func compile(root,source,target) {
+    let check := spawn_process(["kujo","check",source])
+    if !check.success { print(check.stderr) exit(1) }
+    let build := spawn_process([root,source,target+".build"],{"timeout_ms":600000})
+    if !build.success { print(build.stderr) exit(1) }
+    rename_file(target+".build",target)
+    write_file_atomic(target+".source",sha256_file(source),true)
+}
+compile(root,"src/frame.kujo","artifacts/frame")
+let prep := spawn_process(["kujo","run","src/review.kujo"])
+if !prep.success { print(prep.stderr) exit(1) }
+compile(root,"artifacts/encode.kujo","artifacts/encode")
