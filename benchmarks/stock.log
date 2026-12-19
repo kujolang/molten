@@ -1,0 +1,67 @@
+
+        1.26 real         1.24 user         0.01 sys
+             9203712  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                2973  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                 317  involuntary context switches
+          5821711175  instructions retired
+          2885423516  cycles elapsed
+             6053888  peak memory footprint
+5a7b70c71301721fc639bfbd24da72b4fea7b86a  artifacts/vm.png
+--jit
+JIT opt-in requested; unsupported bytecode regions will use the VM (unsupported opcode in chunk '<script>' at instruction 0: MakeClosure(0)).
+[KUJOVM001] [vm] Runtime Error: Cannot write file 'artifacts/vm.png': file already exists (pass overwrite=true to replace it)
+  --> 0:0
+
+        1.49 real         1.45 user         0.03 sys
+            34447360  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               10727  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                 257  involuntary context switches
+          6963690906  instructions retired
+          3418166962  cycles elapsed
+            29110272  peak memory footprint
+5a7b70c71301721fc639bfbd24da72b4fea7b86a  artifacts/vm.png
+--interpreter
+[KUJORUN001] [runtime] Runtime Error: Cannot write file 'artifacts/vm.png': file already exists (pass overwrite=true to replace it)
+  --> 0:0
+
+        1.25 real         1.22 user         0.01 sys
+             8593408  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                2814  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                 362  involuntary context switches
+          5521313438  instructions retired
+          2854925221  cycles elapsed
+             5234688  peak memory footprint
+5a7b70c71301721fc639bfbd24da72b4fea7b86a  artifacts/vm.png
