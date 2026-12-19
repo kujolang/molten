@@ -1,7 +1,5 @@
 # Visual review
 
-The [original shot](V2_BASELINE_REVIEW.md) used a circular jet, a sharp projected crown, broad highlight plateaus and repeating hardware. The new brief changed the subject to a natural basalt breakout. The two pictures demonstrate different models and different compositions.
-
 ## From clay to moving crust
 
 The first three clay studies reduced the prominence of cliff-like facets and softened bank intersections. The material pass reads as dark, pitted stone even when the outlet is turned off. In the thermal pass the most intense region lies along the exposed lip. The lit pass reveals warm spill under the lip and into the flanking joints. Local changes are easiest to see in diagnostic views 19 through 21.

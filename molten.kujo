@@ -32,12 +32,6 @@ func renderJob(job) {
 let av := args()
 if len(av)<1 { fail("preview | render | animate | benchmark | diagnostics | verify-loop | test") }
 let cmd := av[0]
-if cmd=="legacy" {
-    let old := spawn_process(["kujo","run","--scheduler-no-timeout","legacy.kujo","--",...slice(av,1,len(av))],{"timeout_ms":3600000})
-    print(old.stdout)
-    if !old.success { print(old.stderr) exit(1) }
-    exit(0)
-}
 if cmd=="test" {
     let result := spawn_process(["kujo","run","--scheduler-no-timeout","tests/lava.kujo"],{"timeout_ms":180000})
     print(result.stdout)

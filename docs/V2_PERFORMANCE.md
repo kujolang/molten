@@ -1,6 +1,6 @@
 # Timing and memory
 
-macOS x86-64, i7-9750H, 6 cores and 12 hardware threads, 16 GiB. The machine was also compiling other projects. No affinity or cache purge. The numbers describe this run only. See [inventory](host.txt), [raw logs](../benchmarks/v2) and [earlier steel measurements](PERFORMANCE.md). The stages below have different workloads.
+macOS x86-64, i7-9750H, 6 cores and 12 hardware threads, 16 GiB. The machine was also compiling other projects. No affinity or cache purge. The numbers describe this run only. See [inventory](host.txt) and [raw logs](../benchmarks/v2). The stages below have different workloads.
 
 ## Matched traversal experiment
 

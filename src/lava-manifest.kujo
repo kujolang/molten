@@ -17,7 +17,7 @@ mut media := []
 for group in ["videos","stills","diagnostics"] {
     let dir := base+group+"/"
     for item in sort(list_dir(dir)) {
-        if ends_with(item,".png") || ends_with(item,".mp4") {
+        if (starts_with(item,"molten-lava-") || starts_with(item,"molten-v2-") || starts_with(item,"diagnostics-") || item=="preview-contact.png" || item=="molten-lava.mp4") && (ends_with(item,".png") || ends_with(item,".mp4")) {
             let path := dir+item
             media=push(media,{"path":path,"bytes":file_size(path),"sha256":sha256_file(path)})
         }

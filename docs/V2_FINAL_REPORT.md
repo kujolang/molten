@@ -2,7 +2,7 @@
 
 [Animated demo](media/molten.webp) · [Full-resolution MP4](https://molten-downloads-76f1fa60.pages.dev/76f1fa60232a7436183b9f12/molten-lava-phone.mp4) · [Hero](media/lava.png)
 
-The original steel pour used repeated circular profiles, broad bright patches and a projected impact crown. The new scene follows a basalt tongue underneath a rock shelf. Perspective section traversal resolves overlapping folds. Differential travel compresses the crust, a cooling-age model changes glass roughness and emission, and strain opens incandescent seams. The illumination responds to the visible terrain. All geometry, simulation, shading, PNGs and sheets are Kujo. The existing experimental offline numeric compiler is unchanged. FFmpeg packaged completed frames and decoded media for verification.
+MOLTEN follows a basalt tongue underneath a rock shelf. Perspective section traversal resolves overlapping folds. Differential travel compresses the crust, a cooling-age model changes glass roughness and emission, and strain opens incandescent seams. The illumination responds to the visible terrain. All geometry, simulation, shading, PNGs and sheets are Kujo. The existing experimental offline numeric compiler is unchanged. FFmpeg packaged completed frames and decoded media for verification.
 
 ## Results
 
@@ -20,7 +20,7 @@ The original steel pour used repeated circular profiles, broad bright patches an
 | Production wall time | 1,238.75 s on four workers, median job 15.473 s and mean 16.368 s |
 | Memory | 152.24 MiB reported peak, sampled process sum up to 597.82 MiB |
 | Matched 300-square optimization | Median 0.91 to 0.69 s with identical pixels |
-| Regression checks | Legacy golden and numerical cases, nine normal checks, hidden spans, worker parity, recovery, seed, switches, moving fields and fixed rock passed |
+| Regression checks | Numerical cases, nine normal checks, hidden spans, worker parity, recovery, seed, switches, moving fields and fixed rock passed |
 
 The [architecture](V2_ARCHITECTURE.md), [visual review](V2_VISUAL_REVIEW.md), [measurements](V2_PERFORMANCE.md), [verification commands](V2_VERIFICATION.md) and [limitations](V2_LIMITATIONS.md) detail the assumptions and evidence. The preview is the earlier motion study. Visual review used frame inspection with real-time decoding. The test host was an Intel Mac. Linux portability and subjective photorealism remain unverified.
 
@@ -29,7 +29,7 @@ The [architecture](V2_ARCHITECTURE.md), [visual review](V2_VISUAL_REVIEW.md), [m
 Run from the molten directory. Extract the separate kujo-numeric compiler source beside it. Full build, test and animation commands are in [README](../README.md). See benchmarks/v2 for raw data and artifacts/v2/manifest.json for every file digest, frame time, parameter vector, source and engine hash. The frames directory remains local.
 
 * artifacts/v2/videos contains molten-lava.mp4, molten-lava-phone.mp4 and molten-lava-preview.mp4. The phone version uses the same master command at CRF 18 instead of 13, directly from the original PNGs.
-* artifacts/v2/stills contains molten-lava-{hero,detail,crust,breakout,terrain,clay,diagnostics,contact-sheet,1920x1920,2400x2400}.png, molten-v1-vs-v2.png, molten-v2-{camera-comparison,material-comparison,lighting-comparison,loop-verification}.png and preview-contact.png.
+* artifacts/v2/stills contains molten-lava-{hero,detail,crust,breakout,terrain,clay,diagnostics,contact-sheet,1920x1920,2400x2400}.png, molten-v2-{camera-comparison,material-comparison,lighting-comparison,loop-verification}.png and preview-contact.png.
 * artifacts/v2/diagnostics contains diagnostics-1.png through diagnostics-24.png. artifacts/v2/approved/300.png is the independent endpoint.
 * artifacts/v2/frames/animate-0.png through animate-299.png and their JSON receipts are the production sequence.
 

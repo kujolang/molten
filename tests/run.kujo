@@ -9,7 +9,7 @@ write_file_atomic("artifacts/numerical.kujo",helpers+read_file("tests/numerical.
 print(run(["kujo","run","artifacts/numerical.kujo"]))
 let root := "artifacts/test-run"
 if !file_exists(root) { create_dir(root) }
-let base := ["kujo","run","legacy.kujo","--","animate","--width","32","--height","32","--samples","1","--output",root,"--frames","3"]
+let base := ["kujo","run","tests/frame-driver.kujo","--","animate","--width","32","--height","32","--samples","1","--output",root,"--frames","3"]
 let one := run(base)
 let p := root+"/animate-0.png"
 let golden := sha256_file(p)
@@ -32,7 +32,7 @@ assert_equal(sha256_file(p),golden)
 write_file_atomic(p+".part","interrupted",true)
 let retry := run(base)
 assert_equal(sha256_file(p),golden)
-let loopCheck := run(["kujo","run","legacy.kujo","--","verify-loop","--quality","micro","--output",root])
+let loopCheck := run(["kujo","run","tests/frame-driver.kujo","--","verify-loop","--quality","micro","--output",root])
 for bad in [["--width","-1"],["--workers","0"],["--mode","13"],["--memory","1"],["--format","jpg"],["--bogus"],["--time","NaN"],["--exposure","inf"],["--samples","0"],["--quality","unknown"]] {
     let result := spawn_process([...base,...bad])
     assert_equal(result.success,false)

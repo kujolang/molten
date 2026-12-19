@@ -1,5 +1,6 @@
 let base := "artifacts/v2/"
 let stills := base+"stills/"
+if !file_exists(stills) { create_dir(stills) }
 let views := base+"review/"
 let frames := base+"frames/animate-"
 func grid(name,columns,side,stride,paths) {
@@ -25,6 +26,5 @@ for kind in args() {
     } else if kind=="sequence" {
         grid("molten-lava-contact-sheet","5","1200","4",names(frames,[0,24,36,60,72,96,111,135,153,168,189,210,225,261,299]))
         grid("molten-v2-loop-verification","7","1200","5",names(frames,[297,298,299,0,1,2,3]))
-        grid("molten-v1-vs-v2","2","1200","2",["artifacts/stills/molten-hero.png",stills+"molten-lava-hero.png"])
     } else { print("unknown gallery",kind) exit(2) }
 }

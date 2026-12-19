@@ -26,7 +26,6 @@ kujo run --scheduler-no-timeout build.kujo
 kujo run molten.kujo -- preview
 kujo run molten.kujo -- render --frame 189 --name molten-lava-hero
 kujo run molten.kujo -- render --time 6.3 --camera breakout --format ppm
-kujo run molten.kujo -- legacy preview
 kujo run --scheduler-no-timeout molten.kujo -- animate --start 100 --end 149 --quality motion --output artifacts/range
 kujo run --scheduler-no-timeout molten.kujo -- animate --frames 300 --workers 4 --resume --json --output artifacts/v2/frames
 ```
@@ -60,4 +59,4 @@ kujo run --scheduler-no-timeout tests/continuity.kujo -- artifacts/v2/frames 120
 
 [Architecture](docs/V2_ARCHITECTURE.md) explains the closed-form travel map, displaced 3D cross sections, cooling model, occlusion and local illumination. A marker retains its emission time modulo ten seconds. That gives the moving field a periodic boundary without reversing playback. This visual model prescribes flow and approximates thermal response. It has no pressure solver. See [limits](docs/V2_LIMITATIONS.md), [review](docs/V2_VISUAL_REVIEW.md), [verification](docs/V2_VERIFICATION.md) and [measurements](docs/V2_PERFORMANCE.md). The existing experimental Kujo numeric compiler is unchanged for V2. FFmpeg handles packaging and independent validation.
 
-[Legacy steel pour](LEGACY.md) · [MIT license](LICENSE)
+[MIT license](LICENSE)

@@ -1,9 +1,9 @@
 // Pack a verified grid of MOLTEN stored-block PNGs. Read only this encoder's layout.
-let frame := read_file("src/frame.kujo")
+let frame := read_file("src/lava.kujo")
 let encoder := split(frame,"// PNG, one IDAT with stored DEFLATE blocks")[1]
 let code := "func lo(a,b) { if a<b { return a } return b }\nlet w := parse_float(args()[1])\nlet h := parse_float(args()[2])\nlet raw := read_binary_file(args()[3])\nif w>0.0 {\n"+encoder
 write_file_atomic("artifacts/encode.kujo",code,true)
 for k in args() {
-    let task := spawn_process(["kujo","run","--scheduler-no-timeout","src/sheet.kujo","--",k],{"timeout_ms":600000})
+    let task := spawn_process(["kujo","run","--scheduler-no-timeout","src/gallery.kujo","--",k],{"timeout_ms":600000})
     if !task.success { print(task.stderr) exit(1) }
 }

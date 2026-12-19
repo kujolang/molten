@@ -32,3 +32,7 @@ Package the final sequence for the README after validating the lossless frames. 
 ffmpeg -n -threads 2 -framerate 30 -i artifacts/v2/frames/animate-%d.png -frames:v 300 -an -vf scale=480:480 -fps_mode passthrough -enc_time_base 1:1000 -c:v libwebp_anim -quality 70 -compression_level 4 -loop 0 -threads 2 artifacts/v2/demo.webp
 webpmux -info artifacts/v2/demo.webp
 ```
+
+## Defect fixtures
+
+[19 paired cases](../benchmarks/mutations.jsonl) ran as disposable single-line programs with three-second limits. One syntax error failed check with the correct line and column. Six invalid operations failed at runtime. Twelve explicit assertions rejected bad values. No missed fixtures, visual detections or false positives among the controls. The 18 runtime locations were 0:0. These are detector sanity checks, not a production mutation score. The cleanup and iteration cases simulate wrong postconditions. They do not prove general leak or nondeterminism detection.
