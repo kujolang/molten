@@ -12,7 +12,7 @@ Kujo computes the flow, folding crust, thermal illumination and PNG bytes. The i
 
 ## Run
 
-Use Kujo 1.10.0 from the repository root. The headless renderer needs no external textures or image library. For a tiny VM smoke test in a fresh checkout run
+Use Kujo 1.11.0 from the repository root. The headless renderer needs no external textures or image library. For a tiny VM smoke test in a fresh checkout run
 
 ```sh
 mkdir -p artifacts
